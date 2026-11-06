@@ -22,9 +22,8 @@ from django.urls import path, include
 
 from rest_framework.routers import DefaultRouter
 
-from api import ProfileViewSet
 from app import settings
-from generator_ts.api import ProjectsViewSet, ProjectStageViewSet, StageTaskViewSet
+from generator_ts.api import ProjectsViewSet, ProjectStageViewSet, StageTaskViewSet, ProfileViewSet
 
 router = DefaultRouter()
 router.register('projects', ProjectsViewSet, basename='projects')

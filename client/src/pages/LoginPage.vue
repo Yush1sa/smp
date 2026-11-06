@@ -2,8 +2,13 @@
 import {ref} from 'vue'
 import useProfileStore from "@/stores/profileStore.js";
 import {storeToRefs} from "pinia";
+import {useRouter} from "vue-router";
+import {toast} from "vue3-toastify"
 
 const profileStore = useProfileStore();
+const router = useRouter();
+
+
 const {
     isAuthenticated,
     userName
@@ -15,7 +20,22 @@ const password = ref('')
 
 
 async function onLoginClick() {
-    profileStore.login(username.value, password.value)
+  try {
+    await profileStore.login(username.value, password.value)
+    toast.success('Вы успешно вошли в систему!', {
+            autoClose: 2000,
+            position: 'top-center'
+    });
+
+    router.push('/')
+  } catch (error) {
+    console.error('Ошибка авторизации:', error)
+    toast.error('Неверный логин или пароль!', {
+            autoClose: 3000,
+            position: 'top-center',
+            theme: 'colored'
+    });
+  }
 }
 
 </script>

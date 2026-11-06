@@ -20,7 +20,7 @@ async function onLogoutButtonClick() {
 <template>
   <nav class="navbar navbar-expand-sm bg-body-tertiary">
     <div class="container-fluid">
-      <a class="navbar-brand" href="#">Navbar</a>
+      <a class="navbar-brand" href="#">SMP</a>
       <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
         <span class="navbar-toggler-icon"></span>
       </button>
@@ -30,18 +30,22 @@ async function onLogoutButtonClick() {
             <router-link class="nav-link" to="/">Home</router-link>
           </li>
           <li class="nav-item">
-            <router-link class="nav-link" to="/login">Login</router-link>
-          </li>
-          <li class="nav-item">
             <a class="nav-link" href="/admin">Admin</a>
           </li>
         </ul>
-        <form role="search">
-              Авторизован: {{ userName }}
-          <button v-if="isAuthenticated" class="btn btn-outline-success" type="submit" @click="onLogoutButtonClick()">
-              Выйти
-          </button>
-        </form>
+        <div v-if="isAuthenticated">
+          <form role="search">
+                Авторизован: {{ userName }}
+            <button class="btn btn-outline-success" type="submit" @click="onLogoutButtonClick()">
+                Выйти
+            </button>
+          </form>
+        </div>
+        <div v-else>
+          <form role="search">
+            <router-link class="btn btn-primary" to="/login">Войти</router-link>
+          </form>
+        </div>
       </div>
     </div>
   </nav>
