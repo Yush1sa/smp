@@ -2,7 +2,7 @@ from typing import Any
 
 from django.contrib.messages.api import success
 from rest_framework.response import Response
-from rest_framework.viewsets import GenericViewSet
+from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
 from rest_framework import mixins, status
 from rest_framework.decorators import action
 
@@ -11,7 +11,7 @@ from django.contrib.auth import logout as django_logout
 from django.contrib.auth import authenticate
 
 from generator_ts.models import *
-from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer
+from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer, UserSerializer
 
 
 class ProjectsViewSet(
@@ -46,6 +46,10 @@ class StageTaskViewSet(
 ):
     queryset = StageTask.objects.all()
     serializer_class = StageTaskSerializer
+
+class UserViewSet(ReadOnlyModelViewSet):
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
 
 class ProfileViewSet(GenericViewSet):
     queryset = User.objects.all()
