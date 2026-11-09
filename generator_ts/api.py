@@ -1,10 +1,11 @@
 from typing import Any
 
-from django.contrib.messages.api import success
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
 from rest_framework import mixins, status
 from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from generator_ts.pagination import DefaultPagination
 
 from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
@@ -24,6 +25,7 @@ class ProjectsViewSet(
 ):
     queryset = Project.objects.all()
     serializer_class = ProjectsSerializer
+    pagination_class = DefaultPagination
 
 class ProjectStageViewSet(
     mixins.ListModelMixin,
@@ -35,6 +37,8 @@ class ProjectStageViewSet(
 ):
     queryset = ProjectStage.objects.all()
     serializer_class = ProjectStageSerializer
+    pagination_class = DefaultPagination
+    filterset_fields = ['project']
 
 class StageTaskViewSet(
     mixins.ListModelMixin,
@@ -46,6 +50,9 @@ class StageTaskViewSet(
 ):
     queryset = StageTask.objects.all()
     serializer_class = StageTaskSerializer
+    pagination_class = DefaultPagination
+    filterset_fields = ['stage']
+
 
 class UserViewSet(ReadOnlyModelViewSet):
     queryset = User.objects.all()
@@ -54,7 +61,7 @@ class UserViewSet(ReadOnlyModelViewSet):
 class ProfileViewSet(GenericViewSet):
     queryset = User.objects.all()
 
-    @action(detail=False, url_path='me', methods=['get'])
+    @action(detail=False, url_path='me', methods=['GET'], permission_classes=[AllowAny])
     def get_me(self, request, *args, **kwargs):
         data : dict[str, Any] = {
             'is_authenticated': self.request.user.is_authenticated
@@ -76,7 +83,7 @@ class ProfileViewSet(GenericViewSet):
 
         return Response()
 
-    @action(detail=False, url_path="login", methods=['POST'])
+    @action(detail=False, url_path="login", methods=['POST'], permission_classes=[AllowAny])
     def login(self, *args, **kwargs):
         username = self.request.data['username']
         password = self.request.data['password']

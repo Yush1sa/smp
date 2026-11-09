@@ -40,6 +40,7 @@ INSTALLED_APPS = [
 
     'rest_framework',
     
+    
     'generator_ts.apps.GeneratorTsConfig',
 
 ]
@@ -133,4 +134,12 @@ MAILERS = {
     'default': {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
+}
+
+#Rest Framework
+
+REST_FRAMEWORK = {
+    'DEFAULT_FILTER_BACKENDS': [
+        'django_filters.rest_framework.DjangoFilterBackend',
+    ],
 }
