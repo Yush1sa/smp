@@ -37,7 +37,6 @@ def on_user_create(sender, instance, created, *args, **kwargs):
 
         profile.roles.add(undefined_role)
 
-# Create your models here.
 class Project(models.Model):
     title = models.TextField("Название проекта")
     dbeg = models.DateField("Дата начала проекта")
@@ -53,9 +52,19 @@ class Project(models.Model):
 
     def __str__(self):
         return self.title
+    
+@receiver(post_save, sender=Project)
+def assign_project_roles(sender, instance, *args, **kwargs):
+    if instance.manager:
+        assign_role(instance.manager, Role.Choices.MANAGER)
+
+    if instance.customer:
+        assign_role(instance.customer, Role.Choices.CUSTOMER)
+
+
 
 class ProjectStage(models.Model):
-    project = models.ForeignKey(Project, on_delete=models.CASCADE, null=True)
+    project = models.ForeignKey(Project, on_delete=models.CASCADE)
     stage_number = models.SmallIntegerField("Номер этапа")
     title = models.TextField("Название этапа")
     executor_deadline = models.DateField("Срок выполнения этапа")
@@ -75,9 +84,9 @@ class ProjectStage(models.Model):
         return self.title
 
 class StageTask(models.Model):
-    stage = models.ForeignKey(ProjectStage, on_delete=models.CASCADE, null=True)
+    stage = models.ForeignKey(ProjectStage, on_delete=models.CASCADE)
     task_number = models.SmallIntegerField("Номер задачи")
-    executor = models.ForeignKey("auth.User", on_delete=models.CASCADE, null=True)
+    executor = models.ForeignKey("auth.User", on_delete=models.CASCADE, null=True, blank=True)
     cost = models.DecimalField(max_digits=15, decimal_places=2)
     description = models.TextField("Содержание задачи")
     class Meta:
@@ -87,3 +96,26 @@ class StageTask(models.Model):
                 name="unique_task_number",
             )
         ]
+
+@receiver(post_save, sender=StageTask)
+def assign_project_roles(sender, instance, *args, **kwargs):
+    if instance.executor:
+        assign_role(instance.executor, Role.Choices.EXECUTOR)
+
+
+def assign_role(user, role_id):
+    if not user:
+        return
+
+    profile, _ = Profile.objects.get_or_create(user=user)
+
+    role, _ = Role.objects.get_or_create(id=role_id)
+
+    profile.roles.add(role)
+
+    undefined_role = Role.objects.filter(
+        id=Role.Choices.UNDEFINED
+    ).first()
+
+    if undefined_role:
+        profile.roles.remove(undefined_role)
