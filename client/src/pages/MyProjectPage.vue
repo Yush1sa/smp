@@ -1,73 +1,37 @@
 <script setup>
 import axios from "axios";
 import { computed, onMounted, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { Modal } from "bootstrap";
 import { toast } from "vue3-toastify";
+import { usePaginatedList } from "@/composables/usePaginatedList.js";
 
 import Pagination from "@/components/Pagination.vue";
 import ProjectForm from "@/components/ProjectForm.vue";
+import {useActions} from "@/composables/useActions.js";
+import {PAGE_SIZE_PROJECTS} from "@/constants.js";
 
-const PAGE_SIZE = 10;
-const route = useRoute();
 const router = useRouter();
 
-const projects = ref([]);
-const total = ref(0);
 const users = ref([]);
-const loading = ref(false);
 
 const addModalEl = ref(null);
 let addModal = null;
 
-const page = computed({
-  get: () => Number(route.query.page) || 1,
-  set: (n) => router.push({ query: { ...route.query, page: n } })
-});
 
-const totalPages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)));
 const usersMap = computed(() => new Map(users.value.map(u => [u.id, u.username])));
 const userName = (id) => usersMap.value.get(id) ?? "—";
 const formatDate = (val) => val ? new Date(val).toLocaleDateString("ru-RU") : "—";
 
-function errorText(error) {
-  const data = error.response?.data;
-  if (data && typeof data === "object") {
-    return Object.entries(data)
-      .map(([f, msg]) => `${f}: ${Array.isArray(msg) ? msg.join(", ") : msg}`)
-      .join("\n");
-  }
-  return "Не удалось выполнить запрос";
-}
+const {
+  items: projects, total, loading, page, totalPages,
+  fetchList: fetchProjects, stepBackIfLastRemoved,
+} = usePaginatedList({
+  url: "/api/projects/",
+  pageSize: PAGE_SIZE_PROJECTS,
+});
 
-async function fetchProjects() {
-  loading.value = true;
-  try {
-    const { data } = await axios.get("/api/projects/", {
-      params: { page: page.value, page_size: PAGE_SIZE },
-    });
-    projects.value = data.results;
-    total.value = data.count;
-  } catch (error) {
-    if (error.response?.status === 404 && page.value > 1) {
-      page.value -= 1;
-      return;
-    }
-    toast.error(errorText(error), { autoClose: 2000, position: 'top-center' });
-  } finally {
-    loading.value = false;
-  }
-}
-
-async function handleAction(asyncFn, successMessage) {
-  try {
-    await asyncFn();
-    if (successMessage) toast.success(successMessage, { autoClose: 2000, position: 'top-center' });
-    await fetchProjects();
-  } catch (error) {
-    toast.error(errorText(error), { autoClose: 2000, position: 'top-center' });
-  }
-}
+const { handleAction } = useActions(fetchProjects);
 
 async function onProjectAdd(data) {
   await handleAction(async () => {
@@ -81,9 +45,7 @@ async function onProjectRemove(project) {
   
   await handleAction(async () => {
     await axios.delete(`/api/projects/${project.id}/`);
-    if (projects.value.length === 1 && page.value > 1) {
-      page.value -= 1; 
-    }
+    stepBackIfLastRemoved()
   }, "Проект удалён");
 }
 
@@ -99,6 +61,7 @@ onMounted(async () => {
   }
   await fetchProjects();
 });
+
 </script>
 
 <template>
