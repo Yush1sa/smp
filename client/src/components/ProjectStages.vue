@@ -1,18 +1,15 @@
 <script setup>
 import axios from "axios";
 import { onMounted, ref, watch } from "vue";
-import { useRouter } from "vue-router";
 import { Modal } from "bootstrap";
 import { usePaginatedList } from "@/composables/usePaginatedList.js";
 
 import Pagination from "@/components/Pagination.vue";
 import StageForm from "@/components/StageForm.vue";
-import {useActions} from "@/composables/useActions.js";
 import {PAGE_SIZE_STAGES} from "@/constants.js";
 
-const router = useRouter();
 
-const { items: stages, total, loading, page, totalPages,
+const { items: stages, total, page, totalPages,
   fetchList: fetchStages, stepBackIfLastRemoved } =
   usePaginatedList({ url: "/api/stages/", pageSize: PAGE_SIZE_STAGES,
     params: () => ({ project: props.projectId }) });
@@ -35,35 +32,27 @@ const emptyStage = () => ({
 const addModalEl = ref(null);
 let addModal = null;
 
-
 const newStage = ref(emptyStage());
 const formatDate = (val) => (val ? new Date(val).toLocaleDateString("ru-RU") : "—");
-
 
 function openAddModal() {
   newStage.value = emptyStage();
   addModal.show();
 }
 
-const { handleAction } = useActions(fetchStages)
-
 async function onStageAdd(payload) {
-  await handleAction(async () => {
     await axios.post("/api/stages/", {
       ...payload,
       project: props.projectId,
     });
     addModal.hide();
-  }, "Этап добавлен");
 }
 
 async function onStageRemove(stage) {
   if (!confirm(`Удалить этап №${stage.stage_number} «${stage.title}» вместе с задачами?`)) return;
 
-  await handleAction(async () => {
     await axios.delete(`/api/stages/${stage.id}/`);
     stepBackIfLastRemoved()
-  }, "Этап удалён");
 }
 
 watch(page, fetchStages);
@@ -97,36 +86,40 @@ onMounted(async () => {
               <th></th>
             </tr>
           </thead>
-          <tbody :class="{ 'opacity-50': loading }">
-            <tr
-              v-for="stage in stages"
-              :key="stage.id"
-              class="stage-row"
-              @click="router.push(`/stages/${stage.id}`)"
-            >
-              <td class="fw-semibold">{{ stage.stage_number }}</td>
-              <td class="fw-semibold" style="max-width: 300px">
-                <div class="text-break" :title="stage.title">
-                  {{ stage.title }}
-                </div>
-              </td>
-              <td class="text-nowrap">{{ formatDate(stage.executor_deadline) }}</td>
-              <td class="text-nowrap">{{ formatDate(stage.customer_deadline) }}</td>
-              <td class="text-end text-nowrap">
-                <button
-                  class="btn btn-sm btn-outline-danger"
-                  @click.stop="onStageRemove(stage)"
-                >
-                  Удалить
-                </button>
-              </td>
-            </tr>
-            <tr v-if="!stages.length && !loading">
-              <td colspan="5" class="text-center text-body-secondary py-4">
-                Этапов пока нет. Нажмите «Добавить этап», чтобы создать первый.
-              </td>
-            </tr>
-          </tbody>
+            <tbody class="opacity-100">
+              <tr
+                v-for="stage in stages"
+                :key="stage.id"
+                class="stage-row position-relative"
+              >
+                <td class="fw-semibold">{{ stage.stage_number }}</td>
+                <td class="fw-semibold" style="max-width: 300px">
+                  <div class="text-break" :title="stage.title">
+                    <router-link
+                      :to="`/stages/${stage.id}`"
+                      class="stretched-link text-decoration-none text-reset"
+                    >
+                      {{ stage.title }}
+                    </router-link>
+                  </div>
+                </td>
+                <td class="text-nowrap">{{ formatDate(stage.executor_deadline) }}</td>
+                <td class="text-nowrap">{{ formatDate(stage.customer_deadline) }}</td>
+                <td class="text-end text-nowrap">
+                  <button
+                    class="btn btn-sm btn-outline-danger position-relative z-2"
+                    @click="onStageRemove(stage)"
+                  >
+                    Удалить
+                  </button>
+                </td>
+              </tr>
+              <tr v-if="!stages.length">
+                <td colspan="5" class="text-center text-body-secondary py-4">
+                  Этапов пока нет. Нажмите «Добавить этап», чтобы создать первый.
+                </td>
+              </tr>
+            </tbody>
         </table>
       </div>
     </div>

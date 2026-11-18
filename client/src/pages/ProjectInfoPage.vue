@@ -9,11 +9,9 @@ import ProjectForm from "@/components/ProjectForm.vue";
 import ProjectStages from "@/components/ProjectStages.vue";
 
 const route = useRoute();
-const router = useRouter();
 
 const project = ref(null);
 const users = ref([]);
-const loading = ref(true);
 const isEditing = ref(false);
 
 const projectId = computed(() => route.params.id);
@@ -23,16 +21,13 @@ const formatDate = (val) => val ? new Date(val).toLocaleDateString("ru-RU") : "�
 
 
 async function fetchProject() {
-  loading.value = true;
-  try {
-    const { data } = await axios.get(`/api/projects/${projectId.value}/`);
-    project.value = data;
-  } catch (error) {
-    toast.error("Проект не найден", { autoClose: 2000, position: "top-center" });
-    router.push("/projects");
-  } finally {
-    loading.value = false;
-  }
+  const { data } = await axios.get(`/api/projects/${projectId.value}/`);
+  project.value = data;
+}
+
+async function fetchUsers() {
+  const r = await axios.get("/api/users/");
+  users.value = Array.isArray(r.data) ? r.data : r.data.results;
 }
 
 async function onProjectUpdate(formData) {
@@ -46,25 +41,8 @@ async function onProjectUpdate(formData) {
   }
 }
 
-async function onProjectRemove() {
-  if (!confirm(`Удалить проект «${project.value.title}» вместе с этапами и задачами?`)) return;
-
-  try {
-    await axios.delete(`/api/projects/${projectId.value}/`);
-    toast.success("Проект удалён", { autoClose: 2000, position: "top-center" });
-    router.push("/projects");
-  } catch (error) {
-    toast.error(errorText(error), { autoClose: 2000, position: "top-center" });
-  }
-}
-
 onMounted(async () => {
-  try {
-    const r = await axios.get("/api/users/");
-    users.value = Array.isArray(r.data) ? r.data : r.data.results;
-  } catch {
-    toast.error("Не удалось загрузить пользователей", { autoClose: 2000, position: "top-center" });
-  }
+  await fetchUsers()
   await fetchProject();
 });
 </script>
@@ -72,9 +50,9 @@ onMounted(async () => {
 <template>
   <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <button class="btn btn-outline-secondary btn-sm" @click="router.push('/projects')">
+      <router-link to="/projects" class="btn btn-outline-secondary btn-sm">
         ← К списку проектов
-      </button>
+      </router-link>
 
       <div v-if="project && !isEditing" class="d-flex gap-2">
         <button class="btn btn-primary btn-sm" @click="isEditing = true">
@@ -86,11 +64,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div v-if="loading" class="text-center py-5 text-body-secondary">
-      Загрузка информации о проекте...
-    </div>
-
-    <div v-else-if="project" class="card">
+    <div v-if="project" class="card">
       <div class="card-header bg-light py-3">
         <h1 class="h5 mb-0">
           {{ isEditing ? "Редактирование проекта" : project.title }}

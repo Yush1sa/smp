@@ -1,17 +1,12 @@
 <script setup>
 import axios from "axios";
 import { computed, onMounted, ref, watch } from "vue";
-import { useRouter } from "vue-router";
 import { Modal } from "bootstrap";
-import { toast } from "vue3-toastify";
 import { usePaginatedList } from "@/composables/usePaginatedList.js";
 
 import Pagination from "@/components/Pagination.vue";
 import ProjectForm from "@/components/ProjectForm.vue";
-import {useActions} from "@/composables/useActions.js";
 import {PAGE_SIZE_PROJECTS} from "@/constants.js";
-
-const router = useRouter();
 
 const users = ref([]);
 
@@ -24,41 +19,36 @@ const userName = (id) => usersMap.value.get(id) ?? "—";
 const formatDate = (val) => val ? new Date(val).toLocaleDateString("ru-RU") : "—";
 
 const {
-  items: projects, total, loading, page, totalPages,
+  items: projects, total, page, totalPages,
   fetchList: fetchProjects, stepBackIfLastRemoved,
 } = usePaginatedList({
   url: "/api/projects/",
   pageSize: PAGE_SIZE_PROJECTS,
 });
 
-const { handleAction } = useActions(fetchProjects);
-
 async function onProjectAdd(data) {
-  await handleAction(async () => {
-    await axios.post("/api/projects/", data);
-    addModal.hide();
-  }, "Проект добавлен");
+  await axios.post("/api/projects/", data);
+  addModal.hide();
 }
 
 async function onProjectRemove(project) {
   if (!confirm(`Удалить проект «${project.title}» вместе с этапами и задачами?`)) return;
-  
-  await handleAction(async () => {
-    await axios.delete(`/api/projects/${project.id}/`);
-    stepBackIfLastRemoved()
-  }, "Проект удалён");
+
+  await axios.delete(`/api/projects/${project.id}/`);
+  stepBackIfLastRemoved()
+}
+
+function openAddModal() {
+  addModal.show();
 }
 
 watch(page, fetchProjects);
 
 onMounted(async () => {
   addModal = new Modal(addModalEl.value);
-  try {
-    const r = await axios.get("/api/users/");
-    users.value = Array.isArray(r.data) ? r.data : r.data.results;
-  } catch {
-    toast.error("Не удалось загрузить пользователей", { autoClose: 2000, position: 'top-center' });
-  }
+  const r = await axios.get("/api/users/");
+  users.value = Array.isArray(r.data) ? r.data : r.data.results;
+
   await fetchProjects();
 });
 
@@ -71,7 +61,7 @@ onMounted(async () => {
         <h1 class="h4 mb-0">Проекты</h1>
         <div class="text-body-secondary small">Всего: {{ total }}</div>
       </div>
-      <button class="btn btn-primary" @click="addModal.show()">Добавить проект</button>
+      <button class="btn btn-primary" @click="openAddModal">Добавить проект</button>
     </div>
 
     <div class="card">
@@ -86,10 +76,18 @@ onMounted(async () => {
               <th></th>
             </tr>
           </thead>
-          <tbody :class="{ 'opacity-50': loading }">
-            <tr v-for="item in projects" :key="item.id"
-                class="project-row" @click="router.push(`/projects/${item.id}`)">
-              <td class="fw-semibold">{{ item.title }}</td>
+          <tbody class="opacity-100">
+            <tr v-for="item in projects"
+                :key="item.id"
+                class="project-row position-relative" >
+              <td class="fw-semibold">
+                <router-link
+                      :to="`/projects/${item.id}`"
+                      class="stretched-link text-decoration-none text-reset"
+                    >
+                  {{ item.title }}
+                </router-link>
+              </td>
               <td class="text-nowrap">
                 {{ formatDate(item.dbeg) }} – {{ formatDate(item.dend) }}
               </td>
@@ -101,7 +99,7 @@ onMounted(async () => {
                 </button>
               </td>
             </tr>
-            <tr v-if="!projects.length && !loading">
+            <tr v-if="!projects.length">
               <td colspan="5" class="text-center text-body-secondary py-5">
                 Проектов пока нет. Нажмите «Добавить проект», чтобы создать первый.
               </td>
