@@ -12,7 +12,8 @@ from django.contrib.auth import logout as django_logout
 from django.contrib.auth import authenticate
 
 from generator_ts.models import *
-from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer, UserSerializer
+from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer, UserSerializer, \
+    StagePictureSerializer
 
 
 class ProjectsViewSet(
@@ -35,10 +36,18 @@ class ProjectStageViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet
 ):
-    queryset = ProjectStage.objects.all()
+    queryset = ProjectStage.objects.all().order_by('stage_number')
     serializer_class = ProjectStageSerializer
     pagination_class = DefaultPagination
     filterset_fields = ['project']
+
+class StagePictureViewSet(
+    mixins.CreateModelMixin,
+    mixins.DestroyModelMixin,
+    GenericViewSet
+):
+    queryset = StagePicture.objects.all()
+    serializer_class = StagePictureSerializer
 
 class StageTaskViewSet(
     mixins.ListModelMixin,
@@ -48,10 +57,11 @@ class StageTaskViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet
 ):
-    queryset = StageTask.objects.all()
+    queryset = StageTask.objects.all().order_by('task_number')
     serializer_class = StageTaskSerializer
     pagination_class = DefaultPagination
     filterset_fields = ['stage']
+
 
 
 class UserViewSet(ReadOnlyModelViewSet):

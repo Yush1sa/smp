@@ -29,6 +29,7 @@ const {
 async function onProjectAdd(data) {
   await axios.post("/api/projects/", data);
   addModal.hide();
+  await fetchProjects()
 }
 
 async function onProjectRemove(project) {

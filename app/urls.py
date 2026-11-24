@@ -22,11 +22,13 @@ from django.urls import path, include
 
 from rest_framework.routers import DefaultRouter
 from app import settings
-from generator_ts.api import ProjectsViewSet, ProjectStageViewSet, StageTaskViewSet, ProfileViewSet, UserViewSet
+from generator_ts.api import ProjectsViewSet, ProjectStageViewSet, StageTaskViewSet, ProfileViewSet, UserViewSet, \
+    StagePictureViewSet
 
 router = DefaultRouter()
 router.register('projects', ProjectsViewSet, basename='projects')
 router.register('stages', ProjectStageViewSet, basename='stages')
+router.register('stage-pictures', StagePictureViewSet, basename='stage-pictures')
 router.register('tasks', StageTaskViewSet, basename='tasks')
 router.register('profile', ProfileViewSet, basename='profile')
 router.register('users', UserViewSet, basename='users')

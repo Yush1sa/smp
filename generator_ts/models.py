@@ -25,7 +25,6 @@ class Profile(models.Model):
     def __str__(self):
         return self.user.username if self.user else f"Profile {self.id}"
 
-
 @receiver(post_save, sender=User)
 def on_user_create(sender, instance, created, *args, **kwargs):
     if created:
@@ -36,6 +35,7 @@ def on_user_create(sender, instance, created, *args, **kwargs):
         )
 
         profile.roles.add(undefined_role)
+
 
 class Project(models.Model):
     title = models.TextField("Название проекта")
@@ -49,6 +49,7 @@ class Project(models.Model):
     summ_application = models.IntegerField("Сводная заявка")
     funding_article = models.TextField("Статья финансирования")
     reflect_method = models.TextField("Способ отражения")
+    picture = models.ImageField("Изображение", null=True, upload_to="projects")
 
     def __str__(self):
         return self.title
@@ -60,7 +61,6 @@ def assign_project_roles(sender, instance, *args, **kwargs):
 
     if instance.customer:
         assign_role(instance.customer, Role.Choices.CUSTOMER)
-
 
 
 class ProjectStage(models.Model):
@@ -82,6 +82,12 @@ class ProjectStage(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class StagePicture(models.Model):
+    stage = models.ForeignKey(ProjectStage, on_delete=models.CASCADE, related_name="pictures")
+    image = models.ImageField("Изображение", upload_to="stages")
+
 
 class StageTask(models.Model):
     stage = models.ForeignKey(ProjectStage, on_delete=models.CASCADE)

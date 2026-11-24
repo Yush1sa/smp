@@ -1,31 +1,33 @@
 <script setup>
 import axios from "axios";
 import { computed, onMounted, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRoute } from "vue-router";
 import { toast } from "vue3-toastify";
 import { errorText } from "@/utils/errors.js";
 
 import StageForm from "@/components/StageForm.vue";
+import StagePictures from "@/components/StagePictures.vue";
+import StageTasks from "@/components/StageTasks.vue";
 
 const route = useRoute();
 
 const stage = ref(null);
 const isEditing = ref(false);
+const picturesRef = ref(null);
 
 const stageId = computed(() => route.params.id);
 const project = ref(null);
-const formatDate = (val) => val ? new Date(val).toLocaleDateString("ru-RU") : "—";
-
+const formatDate = (val) => (val ? new Date(val).toLocaleDateString("ru-RU") : "—");
 
 async function fetchStage() {
   const { data } = await axios.get(`/api/stages/${stageId.value}/`);
   stage.value = data;
-  await fetchProject()
+  await fetchProject();
 }
 
-async function fetchProject(){
+async function fetchProject() {
   const { data } = await axios.get(`/api/projects/${stage.value.project}/`);
-  project.value = data
+  project.value = data;
 }
 
 async function onStageUpdate(formData) {
@@ -35,14 +37,13 @@ async function onStageUpdate(formData) {
     isEditing.value = false;
     toast.success("Изменения сохранены", { autoClose: 2000, position: "top-center" });
   } catch (error) {
-    toast.error(errorText(error), {autoClose: 2000, position: "top-center"});
+    toast.error(errorText(error), { autoClose: 2000, position: "top-center" });
   }
 }
 
 onMounted(async () => {
   await fetchStage();
 });
-
 </script>
 
 <template>
@@ -53,6 +54,13 @@ onMounted(async () => {
       </router-link>
 
       <div v-if="stage && !isEditing" class="d-flex gap-2">
+        <button
+          v-if="stage.pictures?.length"
+          class="btn btn-outline-primary btn-sm"
+          @click="picturesRef.openAlbum(0)"
+        >
+          Альбом ({{ stage.pictures.length }})
+        </button>
         <button class="btn btn-primary btn-sm" @click="isEditing = true">
           Редактировать
         </button>
@@ -62,7 +70,7 @@ onMounted(async () => {
     <div v-if="stage" class="card">
       <div class="card-header bg-light py-3">
         <h1 class="h5 mb-0">
-          {{ isEditing ? "Редактирование проекта" : stage.title }}
+          {{ isEditing ? "Редактирование этапа" : stage.title }}
         </h1>
       </div>
 
@@ -74,7 +82,6 @@ onMounted(async () => {
           @submit="onStageUpdate"
           @cancel="isEditing = false"
         />
-
 
         <div v-else class="row g-3">
           <div class="col-md-12">
@@ -95,7 +102,7 @@ onMounted(async () => {
           <hr class="my-2 text-body-tertiary" />
           <div class="col-6 col-md-3">
             <div class="text-body-secondary small">Результаты</div>
-            <div>{{ stage.results}}</div>
+            <div>{{ stage.result }}</div>
           </div>
 
           <div class="col-md-6">
@@ -106,5 +113,14 @@ onMounted(async () => {
       </div>
     </div>
 
+    <StageTasks v-if="stage" :stage-id="stage.id" />
+
+    <StagePictures
+      v-if="stage"
+      ref="picturesRef"
+      :stage-id="stage.id"
+      :pictures="stage.pictures"
+      @updated="fetchStage"
+    />
   </div>
 </template>

@@ -46,13 +46,14 @@ async function onStageAdd(payload) {
       project: props.projectId,
     });
     addModal.hide();
+    await fetchStages();
 }
 
 async function onStageRemove(stage) {
   if (!confirm(`Удалить этап №${stage.stage_number} «${stage.title}» вместе с задачами?`)) return;
 
     await axios.delete(`/api/stages/${stage.id}/`);
-    stepBackIfLastRemoved()
+    stepBackIfLastRemoved();
 }
 
 watch(page, fetchStages);
