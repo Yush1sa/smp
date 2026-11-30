@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.db.models import Q
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
 from rest_framework import mixins, status
@@ -27,6 +28,32 @@ class ProjectsViewSet(
     queryset = Project.objects.all()
     serializer_class = ProjectsSerializer
     pagination_class = DefaultPagination
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = super().get_queryset()
+
+        if user.is_superuser:
+            return qs
+
+        user_roles = set(user.profile.roles.values_list('id', flat=True))
+
+        if not user_roles or user_roles == {Role.Choices.UNDEFINED}:
+            return qs.none()
+
+        query = Q()
+
+        if Role.Choices.MANAGER in user_roles:
+           query |= Q(manager=user)
+
+        if Role.Choices.CUSTOMER in user_roles:
+           query |= Q(customer=user)
+
+        if Role.Choices.EXECUTOR in user_roles:
+           query |= Q(projectstage__stagetask__executor=user)
+
+        return qs.filter(query).distinct()
+
 
 class ProjectStageViewSet(
     mixins.ListModelMixin,

@@ -6,13 +6,21 @@ import Cookies from 'js-cookie';
 const useProfileStore = defineStore('profileStore', () => {
 
     const isAuthenticated = ref(false);
-    const userName = ref(null)
+    const userName = ref(null);
+    const isInitialized = ref(false);
 
     async function fetchMe() {
-      const r = await axios.get("/api/profile/me/");
-      axios.defaults.headers.common['X-CSRFToken'] = Cookies.get("csrftoken");
-      isAuthenticated.value = r.data.is_authenticated;
-      userName.value = r.data.is_authenticated ? r.data.username : null;
+      try {
+            const r = await axios.get("/api/profile/me/");
+            axios.defaults.headers.common['X-CSRFToken'] = Cookies.get("csrftoken");
+            isAuthenticated.value = Boolean(r.data.is_authenticated);
+            userName.value = isAuthenticated.value ? r.data.username : null;
+        } catch (e) {
+            isAuthenticated.value = false;
+            userName.value = null;
+        } finally {
+            isInitialized.value = true;
+        }
     }
 
     async function login(username, password) {
@@ -35,6 +43,7 @@ const useProfileStore = defineStore('profileStore', () => {
     return {
         isAuthenticated,
         userName,
+        isInitialized,
 
         fetchMe,
         login,
