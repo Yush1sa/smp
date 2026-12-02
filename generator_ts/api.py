@@ -68,6 +68,15 @@ class ProjectStageViewSet(
     pagination_class = DefaultPagination
     filterset_fields = ['project']
 
+    @action(detail=False, url_path='next-number', methods=['GET'])
+    def next_number(self, request):
+        project_id = request.query_params.get('project')
+        max_num = (
+            ProjectStage.objects.filter(project_id=project_id)
+            .aggregate(max_num=Max('stage_number'))['max_num']
+        )
+        return Response({'next_number': (max_num or 0) + 1})
+
 class StagePictureViewSet(
     mixins.CreateModelMixin,
     mixins.DestroyModelMixin,

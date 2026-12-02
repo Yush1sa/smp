@@ -85,7 +85,9 @@ function onSubmit() {
         <div class="form-floating">
           <select v-model="form.manager" class="form-select" required>
             <option :value="undefined" disabled>Выберите менеджера</option>
-            <option v-for="u in users" :key="u.id" :value="u.id">{{ u.username }}</option>
+            <option v-for="u in users" :key="u.id" :value="u.id">
+              {{ u.full_name }}
+            </option>
           </select>
           <label>Менеджер</label>
         </div>
@@ -94,7 +96,7 @@ function onSubmit() {
         <div class="form-floating">
           <select v-model="form.customer" class="form-select" required>
             <option :value="undefined" disabled>Выберите заказчика</option>
-            <option v-for="u in users" :key="u.id" :value="u.id">{{ u.username }}</option>
+            <option v-for="u in users" :key="u.id" :value="u.id">{{ u.full_name }}</option>
           </select>
           <label>Заказчик</label>
         </div>

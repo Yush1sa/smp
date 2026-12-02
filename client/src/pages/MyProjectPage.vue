@@ -14,7 +14,7 @@ const addModalEl = ref(null);
 let addModal = null;
 
 
-const usersMap = computed(() => new Map(users.value.map(u => [u.id, u.username])));
+const usersMap = computed(() => new Map(users.value.map(u => [u.id, u.full_name])));
 const userName = (id) => usersMap.value.get(id) ?? "—";
 const formatDate = (val) => val ? new Date(val).toLocaleDateString("ru-RU") : "—";
 

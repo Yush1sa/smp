@@ -11,6 +11,15 @@ const props = defineProps({
   stageId: { type: [String, Number], required: true },
 });
 
+const defaultFilters = () => ({
+  task_number: "",
+  description__icontains: "",
+  executor: "",
+  cost__gte: "",
+  cost__lte: "",
+});
+const filters = ref(defaultFilters());
+
 const {
   items: tasks,
   total,
@@ -21,79 +30,103 @@ const {
 } = usePaginatedList({
   url: "/api/tasks/",
   pageSize: 5,
-  params: () => ({ stage: props.stageId }),
+  params: () => ({
+    stage: props.stageId,
+    ...Object.fromEntries(
+      Object.entries(filters.value).filter(([, v]) => v !== "" && v !== null)
+    ),
+  }),
 });
 
+let timer = null;
+watch(
+  filters,
+  () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (page.value !== 1) page.value = 1;
+      else fetchTasks();
+    }, 300);
+  },
+  { deep: true }
+);
+
+const resetFilters = () => {
+  filters.value = defaultFilters();
+};
+
 const users = ref([]);
-const usersMap = computed(() => new Map(users.value.map((u) => [u.id, u.username])));
+const stageExecutors = ref([]);
+const usersMap = computed(() => new Map(users.value.map((u) => [u.id, u.full_name])));
 const userName = (id) => usersMap.value.get(id) ?? "—";
+
 const formatCost = (val) =>
   val != null ? `${Number(val).toLocaleString("ru-RU", { minimumFractionDigits: 2 })} ₽` : "—";
 
-const addModalEl = ref(null);
-let addModal = null;
-const emptyTask = () => ({
-  task_number: tasks.value.length
-    ? Math.max(...tasks.value.map((t) => t.task_number)) + 1
-    : 1,
-  executor: null,
-  cost: "",
-  description: "",
-});
-const newTask = ref(emptyTask());
-
-const detailModalEl = ref(null);
-let detailModal = null;
-const selectedTask = ref(null);
+const modalEl = ref(null);
+let modal = null;
+const activeTask = ref(null);
 const isEditing = ref(false);
 
 async function fetchUsers() {
-  const r = await axios.get("/api/users/");
-  users.value = Array.isArray(r.data) ? r.data : r.data.results;
+  const { data } = await axios.get("/api/users/");
+  users.value = Array.isArray(data) ? data : data.results;
 }
 
-function openAddModal() {
-  newTask.value = emptyTask();
-  addModal.show();
+async function fetchStageExecutors() {
+  const { data } = await axios.get("/api/tasks/executors/", {
+    params: { stage: props.stageId },
+  });
+  stageExecutors.value = data;
+}
+
+const refresh = () => Promise.all([fetchTasks(), fetchStageExecutors()]);
+
+async function openAddModal() {
+  const { data } = await axios.get("/api/tasks/next-number/", {
+    params: { stage: props.stageId },
+  });
+  activeTask.value = {
+    task_number: data.next_number,
+    executor: null,
+    cost: "",
+    description: "",
+  };
+  isEditing.value = true;
+  modal.show();
 }
 
 function openDetailModal(task) {
-  selectedTask.value = { ...task };
+  activeTask.value = { ...task };
   isEditing.value = false;
-  detailModal.show();
+  modal.show();
 }
 
-async function onTaskAdd(payload) {
-  await axios.post("/api/tasks/", {
-    ...payload,
-    stage: props.stageId,
-  });
-  addModal.hide();
-  await fetchTasks();
-}
-
-async function onTaskUpdate(payload) {
-  const { data } = await axios.patch(`/api/tasks/${selectedTask.value.id}/`, payload);
-  selectedTask.value = data;
-  isEditing.value = false;
-  await fetchTasks();
+async function onTaskSave(payload) {
+  if (activeTask.value.id) {
+    const { data } = await axios.patch(`/api/tasks/${activeTask.value.id}/`, payload);
+    activeTask.value = data;
+    isEditing.value = false;
+  } else {
+    await axios.post("/api/tasks/", { ...payload, stage: props.stageId });
+    modal.hide();
+  }
+  await refresh();
 }
 
 async function onTaskRemove(task) {
   if (!confirm(`Удалить задачу №${task.task_number}?`)) return;
-
   await axios.delete(`/api/tasks/${task.id}/`);
-  detailModal?.hide();
+  modal?.hide();
   stepBackIfLastRemoved();
+  await fetchStageExecutors();
 }
 
 watch(page, fetchTasks);
 
 onMounted(async () => {
-  addModal = new Modal(addModalEl.value);
-  detailModal = new Modal(detailModalEl.value);
-  await fetchUsers();
-  await fetchTasks();
+  modal = new Modal(modalEl.value);
+  await Promise.all([fetchUsers(), refresh()]);
 });
 </script>
 
@@ -111,75 +144,97 @@ onMounted(async () => {
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th class="text-nowrap" style="width: 70px">№</th>
+              <th style="width: 85px">№</th>
               <th>Содержание задачи</th>
-              <th class="text-nowrap">Исполнитель</th>
-              <th class="text-nowrap">Стоимость</th>
-              <th></th>
+              <th style="width: 180px">Исполнитель</th>
+              <th style="width: 210px">Стоимость</th>
+              <th style="width: 90px"></th>
+            </tr>
+            <tr>
+              <th>
+                <input
+                  v-model="filters.task_number"
+                  type="number"
+                  min="1"
+                  class="form-control form-control-sm"
+                  placeholder="№"
+                />
+              </th>
+              <th>
+                <input
+                  v-model.trim="filters.description__icontains"
+                  type="text"
+                  class="form-control form-control-sm"
+                  placeholder="Поиск..."
+                />
+              </th>
+              <th>
+                <select v-model="filters.executor" class="form-select form-select-sm">
+                  <option value="">Все</option>
+                  <option v-for="u in stageExecutors" :key="u.id" :value="u.id">
+                    {{ u.full_name }}
+                  </option>
+                </select>
+              </th>
+              <th class="d-flex gap-1">
+                <input
+                  v-model="filters.cost__gte"
+                  type="number"
+                  min="0"
+                  class="form-control form-control-sm"
+                  placeholder="От"
+                />
+                <input
+                  v-model="filters.cost__lte"
+                  type="number"
+                  min="0"
+                  class="form-control form-control-sm"
+                  placeholder="До"
+                />
+              </th>
+              <th class="text-end">
+                <button type="button" class="btn btn-sm btn-outline-secondary" @click="resetFilters">
+                  Сброс
+                </button>
+              </th>
             </tr>
           </thead>
+
           <tbody>
             <tr
               v-for="task in tasks"
               :key="task.id"
-              style="cursor: pointer"
+              role="button"
               @click="openDetailModal(task)"
             >
               <td class="fw-semibold">{{ task.task_number }}</td>
-              <td style="max-width: 350px">
-                <div class="text-truncate">{{ task.description }}</div>
-              </td>
+              <td class="text-truncate" style="max-width: 350px">{{ task.description }}</td>
               <td class="text-nowrap">{{ userName(task.executor) }}</td>
               <td class="text-nowrap">{{ formatCost(task.cost) }}</td>
-              <td class="text-end text-nowrap">
-                <button
-                  class="btn btn-sm btn-outline-danger"
-                  @click.stop="onTaskRemove(task)"
-                >
+              <td class="text-end">
+                <button class="btn btn-sm btn-outline-danger" @click.stop="onTaskRemove(task)">
                   Удалить
                 </button>
               </td>
             </tr>
             <tr v-if="!tasks.length">
-              <td colspan="5" class="text-center text-body-secondary py-4">
-                Задач пока нет. Нажмите «Добавить задачу», чтобы создать первую.
-              </td>
+              <td colspan="5" class="text-center text-body-secondary py-4">Задач не найдено.</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
 
-    <div class="mt-3">
-      <Pagination v-model:page="page" :total-pages="totalPages" />
-    </div>
+    <Pagination class="mt-3" v-model:page="page" :total-pages="totalPages" />
 
-    <div ref="addModalEl" class="modal fade" tabindex="-1">
+    <div ref="modalEl" class="modal fade" tabindex="-1">
       <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-          <div class="modal-header">
-            <h3 class="modal-title fs-5">Новая задача</h3>
-            <button class="btn-close" data-bs-dismiss="modal"></button>
-          </div>
-          <div class="modal-body">
-            <TaskForm
-              :initial="newTask"
-              :users="users"
-              submit-label="Добавить задачу"
-              @submit="onTaskAdd"
-              @cancel="addModal.hide()"
-            />
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div ref="detailModalEl" class="modal fade" tabindex="-1">
-      <div class="modal-dialog modal-lg">
-        <div v-if="selectedTask" class="modal-content">
+        <div v-if="activeTask" class="modal-content">
           <div class="modal-header">
             <h3 class="modal-title fs-5">
-              {{ isEditing ? `Редактирование задачи №${selectedTask.task_number}` : `Задача №${selectedTask.task_number}` }}
+              <template v-if="!activeTask.id">Новая задача</template>
+              <template v-else-if="isEditing">Редактирование задачи №{{ activeTask.task_number }}</template>
+              <template v-else>Задача №{{ activeTask.task_number }}</template>
             </h3>
             <button class="btn-close" data-bs-dismiss="modal"></button>
           </div>
@@ -187,44 +242,36 @@ onMounted(async () => {
           <div class="modal-body">
             <TaskForm
               v-if="isEditing"
-              :initial="selectedTask"
+              :initial="activeTask"
               :users="users"
-              submit-label="Сохранить изменения"
-              @submit="onTaskUpdate"
-              @cancel="isEditing = false"
+              :submit-label="activeTask.id ? 'Сохранить изменения' : 'Добавить задачу'"
+              @submit="onTaskSave"
+              @cancel="activeTask.id ? (isEditing = false) : modal.hide()"
             />
 
             <div v-else class="row g-3">
               <div class="col-md-6">
                 <div class="text-body-secondary small">Исполнитель</div>
-                <div class="fw-semibold">{{ userName(selectedTask.executor) }}</div>
+                <div class="fw-semibold">{{ userName(activeTask.executor) }}</div>
               </div>
-
               <div class="col-md-6">
                 <div class="text-body-secondary small">Стоимость</div>
-                <div class="fw-semibold">{{ formatCost(selectedTask.cost) }}</div>
+                <div class="fw-semibold">{{ formatCost(activeTask.cost) }}</div>
               </div>
-
               <div class="col-12">
                 <div class="text-body-secondary small">Содержание задачи</div>
-                <div class="text-break" style="white-space: pre-line">
-                  {{ selectedTask.description }}
-                </div>
+                <div class="text-break" style="white-space: pre-line">{{ activeTask.description }}</div>
               </div>
             </div>
           </div>
 
           <div v-if="!isEditing" class="modal-footer justify-content-between">
-            <button class="btn btn-outline-danger btn-sm" @click="onTaskRemove(selectedTask)">
+            <button class="btn btn-outline-danger btn-sm" @click="onTaskRemove(activeTask)">
               Удалить
             </button>
             <div class="d-flex gap-2">
-              <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">
-                Закрыть
-              </button>
-              <button class="btn btn-primary btn-sm" @click="isEditing = true">
-                Редактировать
-              </button>
+              <button class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Закрыть</button>
+              <button class="btn btn-primary btn-sm" @click="isEditing = true">Редактировать</button>
             </div>
           </div>
         </div>

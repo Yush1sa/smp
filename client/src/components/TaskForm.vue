@@ -43,8 +43,8 @@ function onSubmit() {
         <div class="form-floating">
           <select v-model="form.executor" class="form-select">
             <option :value="null">— Не назначен —</option>
-            <option v-for="user in users" :key="user.id" :value="user.id">
-              {{ user.username }}
+            <option v-for="u in users" :key="u.id" :value="u.id">
+              {{ u.full_name }}
             </option>
           </select>
           <label>Исполнитель</label>

@@ -1,4 +1,3 @@
-from django.contrib import auth
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
@@ -33,6 +32,12 @@ class StageTaskSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    full_name = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ('id', 'username', 'first_name', 'last_name', 'email')
+        fields = ["id", "username", "full_name"]
+
+    def get_full_name(self, obj):
+        profile = getattr(obj, "profile", None)
+        return profile.short_fio if profile else obj.username

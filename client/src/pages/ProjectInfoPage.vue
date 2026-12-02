@@ -20,7 +20,7 @@ const imageModalEl = ref(null);
 let imageModal = null;
 
 const projectId = computed(() => route.params.id);
-const usersMap = computed(() => new Map(users.value.map(u => [u.id, u.username])));
+const usersMap = computed(() => new Map(users.value.map((u) => [u.id, u.full_name])));
 const userName = (id) => usersMap.value.get(id) ?? "—";
 const formatDate = (val) => val ? new Date(val).toLocaleDateString("ru-RU") : "—";
 

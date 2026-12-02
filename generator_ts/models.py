@@ -20,10 +20,25 @@ class Role(models.Model):
 
 class Profile(models.Model):
     user = models.OneToOneField("auth.User", on_delete=models.CASCADE, null=True, blank=True)
+    fio = models.CharField("ФИО", max_length=255,blank=True, default="")
     roles = models.ManyToManyField(Role, blank=True, verbose_name="Роли")
 
+    @property
+    def short_fio(self) -> str:
+        raw = self.fio.strip()
+        if not raw:
+            return self.user.username if self.user else ""
+
+        parts = raw.split()
+        if len(parts) == 1:
+            return parts[0]
+
+        initials = "".join(f"{p[0]}." for p in parts[1:3])
+        return f"{initials} {parts[0]}"
+
+
     def __str__(self):
-        return self.user.username if self.user else f"Profile {self.id}"
+        return self.short_fio or f"Profile {self.id}"
 
 @receiver(post_save, sender=User)
 def on_user_create(sender, instance, created, *args, **kwargs):

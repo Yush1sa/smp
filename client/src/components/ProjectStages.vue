@@ -18,10 +18,8 @@ const props = defineProps({
   projectId: { type: [String, Number], required: true },
 });
 
-const emptyStage = () => ({
-  stage_number: stages.value.length
-    ? Math.max(...stages.value.map((s) => s.stage_number)) + 1
-    : 1,
+const emptyStage = (nextNumber = 1) => ({
+  stage_number: nextNumber,
   title: "",
   executor_deadline: "",
   customer_deadline: "",
@@ -35,8 +33,11 @@ let addModal = null;
 const newStage = ref(emptyStage());
 const formatDate = (val) => (val ? new Date(val).toLocaleDateString("ru-RU") : "—");
 
-function openAddModal() {
-  newStage.value = emptyStage();
+async function openAddModal() {
+  const { data } = await axios.get("/api/stages/next-number/", {
+    params: { project: props.projectId }, // или route.params.id
+  });
+  newStage.value = emptyStage(data.next_number);
   addModal.show();
 }
 

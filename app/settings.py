@@ -39,8 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
 
     'rest_framework',
-    
-    
+
     'generator_ts.apps.GeneratorTsConfig',
 
 ]
