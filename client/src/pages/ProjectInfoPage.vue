@@ -75,6 +75,10 @@ onMounted(async () => {
         ← К списку проектов
       </router-link>
 
+      <router-link :to="`/projects/${projectId}/generate-ts`" class="btn btn-outline-info btn-sm">
+        Формирование технического задания
+      </router-link>
+
       <div v-if="project && !isEditing" class="d-flex gap-2">
         <button class="btn btn-primary btn-sm" @click="isEditing = true">
           Редактировать

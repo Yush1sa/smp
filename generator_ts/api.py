@@ -1,10 +1,12 @@
 from typing import Any
+from urllib import response
 
-from django.db.models import Q
+from django.db.models import Q, Max
+from django.http import FileResponse
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
 from rest_framework import mixins, status
-from rest_framework.decorators import action
+from rest_framework.decorators import action, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from generator_ts.pagination import DefaultPagination
 
@@ -14,7 +16,8 @@ from django.contrib.auth import authenticate
 
 from generator_ts.models import *
 from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer, UserSerializer, \
-    StagePictureSerializer
+    StagePictureSerializer, GenerateTSSerializer
+from services import generate_ts
 
 
 class ProjectsViewSet(
@@ -25,7 +28,7 @@ class ProjectsViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet
 ):
-    queryset = Project.objects.all()
+    queryset = Project.objects.all().order_by('-id')
     serializer_class = ProjectsSerializer
     pagination_class = DefaultPagination
 
@@ -54,6 +57,65 @@ class ProjectsViewSet(
 
         return qs.filter(query).distinct()
 
+
+    @action(detail=False, url_path='stages', methods=['GET'])
+    def stages(self, request):
+        project_id = request.query_params.get('project')
+        executor_id = request.query_params.get('executor')
+
+        qs = ProjectStage.objects.filter(project_id=project_id)
+
+        if executor_id:
+            qs = qs.filter(stagetask__executor_id=executor_id)
+
+        qs = qs.distinct().order_by('stage_number')
+
+        data = [{"id": s.id,
+                 "stage_number": s.stage_number,
+                 "title": s.title,
+                 }
+            for s in qs
+        ]
+        return Response(data)
+
+    @action(detail=False, url_path='executors', methods=['GET'])
+    def executors(self, request):
+        project_id = request.query_params.get('project')
+        qs = User.objects.filter(stagetask__isnull=False)
+        if project_id:
+            qs = qs.filter(stagetask__stage__project=project_id)
+
+        users = UserSerializer(qs.distinct(), many=True).data
+        return Response(users)
+
+    @action(detail=False, url_path='generate-ts', methods=['POST'])
+    def generate_ts(self, request):
+        project = Project.objects.get(pk=request.data.get('project'))
+        serializer = GenerateTSSerializer(
+            data=request.data,
+            context={'project': project}
+        )
+
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+
+        buffer = generate_ts(
+            project=project,
+            executor_id=data['executor_id'],
+            paid_stage_ids=data['paid_stage_ids'],
+            contract_number=data['contract_number'],
+            customer_position=data.get('customer_position', ''),
+            manager_position=data.get('manager_position', ''),
+        )
+
+        response = FileResponse(
+            buffer,
+            as_attachment=True,
+            filename=f"Ts_{project.id}.docx",
+            content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        )
+
+        return response
 
 class ProjectStageViewSet(
     mixins.ListModelMixin,
@@ -96,9 +158,32 @@ class StageTaskViewSet(
     queryset = StageTask.objects.all().order_by('task_number')
     serializer_class = StageTaskSerializer
     pagination_class = DefaultPagination
-    filterset_fields = ['stage']
+    filterset_fields = {
+        'stage': ['exact'],
+        'task_number': ['exact'],
+        'description': ['icontains'],
+        'executor': ['exact'],
+        'cost': ['gte', 'lte'],
+    }
 
+    @action(detail=False, url_path='executors', methods=['GET'])
+    def executors(self, request):
+        stage_id = request.query_params.get('stage')
+        qs = User.objects.filter(stagetask__isnull=False)
+        if stage_id:
+            qs = qs.filter(stagetask__stage_id=stage_id)
 
+        users = UserSerializer(qs.distinct(), many=True).data
+        return Response(users)
+
+    @action(detail=False, url_path='next-number', methods=['GET'])
+    def next_number(self, request):
+        stage_id = request.query_params.get('stage')
+        max_num = (
+            StageTask.objects.filter(stage_id=stage_id)
+            .aggregate(max_num=Max('task_number'))['max_num']
+        )
+        return Response({'next_number': (max_num or 0) + 1})
 
 class UserViewSet(ReadOnlyModelViewSet):
     queryset = User.objects.all()

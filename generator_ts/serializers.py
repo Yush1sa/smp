@@ -41,3 +41,33 @@ class UserSerializer(serializers.ModelSerializer):
     def get_full_name(self, obj):
         profile = getattr(obj, "profile", None)
         return profile.short_fio if profile else obj.username
+
+
+class GenerateTSSerializer(serializers.Serializer):
+    executor_id = serializers.IntegerField()
+    paid_stage_ids = serializers.ListField(
+        child=serializers.IntegerField(), allow_empty=False
+    )
+    contract_number = serializers.CharField(required=False, allow_blank=True, default="")
+    customer_position = serializers.CharField(required=False, allow_blank=True, default="")
+    manager_position = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate_executor_id(self, value):
+        project = self.context['project']
+        exists = StageTask.objects.filter(stage__project=project, executor_id=value).exists()
+        if not exists:
+            raise serializers.ValidationError("Executor does not exist in project")
+        return value
+
+    def validate_paid_stage_ids(self, value):
+        project = self.context['project']
+        valid = set(
+            ProjectStage.objects.filter(project=project, id__in=value)
+            .values_list('id', flat=True)
+        )
+        missing = set(value) - valid
+        if missing:
+            raise serializers.ValidationError(f"Stages not in project: {sorted(missing)}")
+        return value
+
+

@@ -5,6 +5,7 @@ import LoginPage from "@/pages/LoginPage.vue";
 import ProjectInfoPage from "@/pages/ProjectInfoPage.vue";
 import StageInfoPage from "@/pages/StageInfoPage.vue";
 import useProfileStore from "@/stores/profileStore";
+import GenerateTS from "@/pages/GenerateTS.vue";
 
 
 const router = createRouter({
@@ -16,7 +17,8 @@ const router = createRouter({
     { path: '/login', name: 'login', component: LoginPage },
     { path: '/projects', name: 'projects', component: ProjectPage, meta: { requiresAuth: true } },
     { path: '/projects/:id', name: 'project', component: ProjectInfoPage, meta: { requiresAuth: true } },
-    { path: '/stages/:id', name: 'stage', component: StageInfoPage, meta: { requiresAuth: true } }
+    { path: '/stages/:id', name: 'stage', component: StageInfoPage, meta: { requiresAuth: true } },
+    { path: '/projects/:id/generate-ts', name: 'generateTS', component: GenerateTS, meta: { requiresAuth: true } }
   ],
 })
 
