@@ -55,31 +55,35 @@ onMounted(async () => {
 async function generate() {
   if (!executorId.value || paidStages.value.length === 0) return;
   generating.value = true;
-  try {
-    const response = await axios.post(
-      "/api/projects/generate-ts/",
-      {
-        project: projectId,
-        executor_id: executorId.value,
-        paid_stage_ids: paidStages.value,
-        contract_number: contractNumber.value,
-        customer_position: customerPosition.value,
-        manager_position: managerPosition.value,
-      },
-      { responseType: "blob" }
-    );
+  const response = await axios.post(
+    "/api/projects/generate-ts/",
+    {
+      project: projectId,
+      executor_id: executorId.value,
+      paid_stage_ids: paidStages.value,
+      contract_number: contractNumber.value,
+      customer_position: customerPosition.value,
+      manager_position: managerPosition.value,
+    },
+    { responseType: "blob" }
+  );
 
-    const url = URL.createObjectURL(new Blob([response.data]));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `Ts_${projectId}.docx`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-  } finally {
-    generating.value = false;
-  }
+
+
+  const url = URL.createObjectURL(new Blob([response.data]));
+  const a = document.createElement("a");
+  a.href = url;
+
+  const username = projectExecutors.value.find((u) => u.id === executorId.value)?.username || "unknown";
+  const timestamp = new Date().toLocaleString("ru-RU").slice(0, 17).replace(", ", "-")
+
+
+  a.download = `Ts_${projectId}_${username}_${timestamp}.docx`;
+
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 </script>
 
@@ -172,7 +176,7 @@ async function generate() {
           </div>
           <div class="col-md-6">
             <label for="ts-manager-position" class="form-label">
-              Должность менеджера
+              Должность Руководителя работ от Заказчика
             </label>
             <input
               id="ts-manager-position"
@@ -188,14 +192,10 @@ async function generate() {
         <button
           type="button"
           class="btn btn-primary"
-          :disabled="!executorId || paidStages.length === 0 || generating"
+          :disabled="!executorId || paidStages.length === 0"
           @click="generate"
         >
-          <span
-            v-if="generating"
-            class="spinner-border spinner-border-sm me-2"
-          ></span>
-          {{ generating ? "Формирование…" : "Сформировать ТЗ" }}
+          Сформировать ТЗ
         </button>
       </div>
     </div>
