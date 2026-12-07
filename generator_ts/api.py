@@ -8,6 +8,8 @@ from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
 from rest_framework import mixins, status
 from rest_framework.decorators import action, permission_classes
 from rest_framework.permissions import AllowAny, IsAuthenticated
+
+from filters import ProjectFilter
 from generator_ts.pagination import DefaultPagination
 
 from django.contrib.auth import login as django_login
@@ -17,7 +19,7 @@ from django.contrib.auth import authenticate
 from generator_ts.models import *
 from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer, UserSerializer, \
     StagePictureSerializer, GenerateTSSerializer
-from services import generate_ts
+from generator_ts.services.generator_technical_specification import generate_ts
 
 
 class ProjectsViewSet(
@@ -31,6 +33,7 @@ class ProjectsViewSet(
     queryset = Project.objects.all().order_by('-id')
     serializer_class = ProjectsSerializer
     pagination_class = DefaultPagination
+    filterset_class = ProjectFilter
 
     def get_queryset(self):
         user = self.request.user
@@ -128,7 +131,13 @@ class ProjectStageViewSet(
     queryset = ProjectStage.objects.all().order_by('stage_number')
     serializer_class = ProjectStageSerializer
     pagination_class = DefaultPagination
-    filterset_fields = ['project']
+    filterset_fields = {
+        "project": ["exact"],
+        "stage_number": ["exact"],
+        "title": ["icontains"],
+        "executor_deadline": ["gte", "lte"],
+        "customer_deadline": ["gte", "lte"],
+    }
 
     @action(detail=False, url_path='next-number', methods=['GET'])
     def next_number(self, request):

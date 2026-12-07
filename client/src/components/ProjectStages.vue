@@ -3,20 +3,48 @@ import axios from "axios";
 import { onMounted, ref, watch } from "vue";
 import { Modal } from "bootstrap";
 import { usePaginatedList } from "@/composables/usePaginatedList.js";
+import { useTableFilters } from "@/composables/useTableFilters.js";
 
 import Pagination from "@/components/Pagination.vue";
 import StageForm from "@/components/StageForm.vue";
-import {PAGE_SIZE_STAGES} from "@/constants.js";
-
-
-const { items: stages, total, page, totalPages,
-  fetchList: fetchStages, stepBackIfLastRemoved } =
-  usePaginatedList({ url: "/api/stages/", pageSize: PAGE_SIZE_STAGES,
-    params: () => ({ project: props.projectId }) });
+import { PAGE_SIZE_STAGES } from "@/constants.js";
 
 const props = defineProps({
   projectId: { type: [String, Number], required: true },
 });
+
+const formatDate = (val) => (val ? new Date(val).toLocaleDateString("ru-RU") : "—");
+
+const {
+  items: stages,
+  total,
+  page,
+  totalPages,
+  fetchList: fetchStages,
+  stepBackIfLastRemoved,
+} = usePaginatedList({
+  url: "/api/stages/",
+  pageSize: PAGE_SIZE_STAGES,
+  params: () => ({
+    project: props.projectId,
+    ...cleanParams(),
+  }),
+});
+
+const { filters, cleanParams, resetFilters } = useTableFilters(
+  () => ({
+    stage_number: "",
+    title__icontains: "",
+    executor_deadline__lte: "",
+    customer_deadline__lte: "",
+  }),
+  { page, fetchList: fetchStages }
+);
+
+watch(page, fetchStages);
+
+const addModalEl = ref(null);
+let addModal = null;
 
 const emptyStage = (nextNumber = 1) => ({
   stage_number: nextNumber,
@@ -26,38 +54,30 @@ const emptyStage = (nextNumber = 1) => ({
   result: "",
   material_result: "",
 });
-
-const addModalEl = ref(null);
-let addModal = null;
-
 const newStage = ref(emptyStage());
-const formatDate = (val) => (val ? new Date(val).toLocaleDateString("ru-RU") : "—");
 
 async function openAddModal() {
   const { data } = await axios.get("/api/stages/next-number/", {
-    params: { project: props.projectId }, // или route.params.id
+    params: { project: props.projectId },
   });
   newStage.value = emptyStage(data.next_number);
   addModal.show();
 }
 
 async function onStageAdd(payload) {
-    await axios.post("/api/stages/", {
-      ...payload,
-      project: props.projectId,
-    });
-    addModal.hide();
-    await fetchStages();
+  await axios.post("/api/stages/", {
+    ...payload,
+    project: props.projectId,
+  });
+  addModal.hide();
+  await fetchStages();
 }
 
 async function onStageRemove(stage) {
   if (!confirm(`Удалить этап №${stage.stage_number} «${stage.title}» вместе с задачами?`)) return;
-
-    await axios.delete(`/api/stages/${stage.id}/`);
-    stepBackIfLastRemoved();
+  await axios.delete(`/api/stages/${stage.id}/`);
+  stepBackIfLastRemoved();
 }
-
-watch(page, fetchStages);
 
 onMounted(async () => {
   addModal = new Modal(addModalEl.value);
@@ -68,9 +88,7 @@ onMounted(async () => {
 <template>
   <div class="mt-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-      <div>
-        <h2 class="h5 mb-0">Этапы проекта ({{ total }})</h2>
-      </div>
+      <h2 class="h5 mb-0">Этапы проекта ({{ total }})</h2>
       <button class="btn btn-primary btn-sm" @click="openAddModal">
         Добавить этап
       </button>
@@ -81,47 +99,92 @@ onMounted(async () => {
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light">
             <tr>
-              <th class="text-nowrap" style="width: 70px">№</th>
+              <th class="text-nowrap" style="width: 85px">№</th>
               <th>Название этапа</th>
-              <th class="text-nowrap">Срок выполнения</th>
-              <th class="text-nowrap">Срок приёмки</th>
-              <th></th>
+              <th class="text-nowrap" style="width: 175px">Срок выполнения</th>
+              <th class="text-nowrap" style="width: 175px">Срок приёмки</th>
+              <th style="width: 90px"></th>
+            </tr>
+            <tr>
+              <th>
+                <input
+                  v-model="filters.stage_number"
+                  type="number"
+                  min="1"
+                  class="form-control form-control-sm"
+                  placeholder="№"
+                />
+              </th>
+              <th>
+                <input
+                  v-model.trim="filters.title__icontains"
+                  type="text"
+                  class="form-control form-control-sm"
+                  placeholder="Поиск по названию..."
+                />
+              </th>
+              <th>
+                <input
+                  v-model="filters.executor_deadline__lte"
+                  type="date"
+                  class="form-control form-control-sm"
+                  title="Срок выполнения до"
+                />
+              </th>
+              <th>
+                <input
+                  v-model="filters.customer_deadline__lte"
+                  type="date"
+                  class="form-control form-control-sm"
+                  title="Срок приёмки до"
+                />
+              </th>
+              <th class="text-end">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  @click="resetFilters"
+                >
+                  Сброс
+                </button>
+              </th>
             </tr>
           </thead>
-            <tbody class="opacity-100">
-              <tr
-                v-for="stage in stages"
-                :key="stage.id"
-                class="stage-row position-relative"
-              >
-                <td class="fw-semibold">{{ stage.stage_number }}</td>
-                <td class="fw-semibold" style="max-width: 300px">
-                  <div class="text-break" :title="stage.title">
-                    <router-link
-                      :to="`/stages/${stage.id}`"
-                      class="stretched-link text-decoration-none text-reset"
-                    >
-                      {{ stage.title }}
-                    </router-link>
-                  </div>
-                </td>
-                <td class="text-nowrap">{{ formatDate(stage.executor_deadline) }}</td>
-                <td class="text-nowrap">{{ formatDate(stage.customer_deadline) }}</td>
-                <td class="text-end text-nowrap">
-                  <button
-                    class="btn btn-sm btn-outline-danger position-relative z-2"
-                    @click="onStageRemove(stage)"
+
+          <tbody class="opacity-100">
+            <tr
+              v-for="stage in stages"
+              :key="stage.id"
+              class="stage-row position-relative"
+            >
+              <td class="fw-semibold">{{ stage.stage_number }}</td>
+              <td class="fw-semibold" style="max-width: 300px">
+                <div class="text-break" :title="stage.title">
+                  <router-link
+                    :to="`/stages/${stage.id}`"
+                    class="stretched-link text-decoration-none text-reset"
                   >
-                    Удалить
-                  </button>
-                </td>
-              </tr>
-              <tr v-if="!stages.length">
-                <td colspan="5" class="text-center text-body-secondary py-4">
-                  Этапов пока нет. Нажмите «Добавить этап», чтобы создать первый.
-                </td>
-              </tr>
-            </tbody>
+                    {{ stage.title }}
+                  </router-link>
+                </div>
+              </td>
+              <td class="text-nowrap">{{ formatDate(stage.executor_deadline) }}</td>
+              <td class="text-nowrap">{{ formatDate(stage.customer_deadline) }}</td>
+              <td class="text-end text-nowrap">
+                <button
+                  class="btn btn-sm btn-outline-danger position-relative z-2"
+                  @click="onStageRemove(stage)"
+                >
+                  Удалить
+                </button>
+              </td>
+            </tr>
+            <tr v-if="!stages.length">
+              <td colspan="5" class="text-center text-body-secondary py-4">
+                Этапов не найдено.
+              </td>
+            </tr>
+          </tbody>
         </table>
       </div>
     </div>
@@ -152,5 +215,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.stage-row { cursor: pointer; }
+.stage-row {
+  cursor: pointer;
+}
 </style>

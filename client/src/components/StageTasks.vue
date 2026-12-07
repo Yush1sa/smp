@@ -3,6 +3,7 @@ import axios from "axios";
 import { computed, onMounted, ref, watch } from "vue";
 import { Modal } from "bootstrap";
 import { usePaginatedList } from "@/composables/usePaginatedList.js";
+import { useTableFilters } from "@/composables/useTableFilters.js";
 
 import Pagination from "@/components/Pagination.vue";
 import TaskForm from "@/components/TaskForm.vue";
@@ -11,15 +12,16 @@ const props = defineProps({
   stageId: { type: [String, Number], required: true },
 });
 
-const defaultFilters = () => ({
-  task_number: "",
-  description__icontains: "",
-  executor: "",
-  cost__gte: "",
-  cost__lte: "",
-});
-const filters = ref(defaultFilters());
+// --- Справочники и форматирование ---
+const users = ref([]);
+const stageExecutors = ref([]);
 
+const usersMap = computed(() => new Map(users.value.map((u) => [u.id, u.full_name])));
+const userName = (id) => usersMap.value.get(id) ?? "—";
+const formatCost = (val) =>
+  val != null ? `${Number(val).toLocaleString("ru-RU", { minimumFractionDigits: 2 })} ₽` : "—";
+
+// --- Список задач и фильтры ---
 const {
   items: tasks,
   total,
@@ -32,42 +34,24 @@ const {
   pageSize: 5,
   params: () => ({
     stage: props.stageId,
-    ...Object.fromEntries(
-      Object.entries(filters.value).filter(([, v]) => v !== "" && v !== null)
-    ),
+    ...cleanParams(),
   }),
 });
 
-let timer = null;
-watch(
-  filters,
-  () => {
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      if (page.value !== 1) page.value = 1;
-      else fetchTasks();
-    }, 300);
-  },
-  { deep: true }
+const { filters, cleanParams, resetFilters } = useTableFilters(
+  () => ({
+    task_number: "",
+    description__icontains: "",
+    executor: "",
+    cost__gte: "",
+    cost__lte: "",
+  }),
+  { page, fetchList: fetchTasks }
 );
 
-const resetFilters = () => {
-  filters.value = defaultFilters();
-};
+watch(page, fetchTasks);
 
-const users = ref([]);
-const stageExecutors = ref([]);
-const usersMap = computed(() => new Map(users.value.map((u) => [u.id, u.full_name])));
-const userName = (id) => usersMap.value.get(id) ?? "—";
-
-const formatCost = (val) =>
-  val != null ? `${Number(val).toLocaleString("ru-RU", { minimumFractionDigits: 2 })} ₽` : "—";
-
-const modalEl = ref(null);
-let modal = null;
-const activeTask = ref(null);
-const isEditing = ref(false);
-
+// --- Загрузка данных ---
 async function fetchUsers() {
   const { data } = await axios.get("/api/users/");
   users.value = Array.isArray(data) ? data : data.results;
@@ -82,16 +66,16 @@ async function fetchStageExecutors() {
 
 const refresh = () => Promise.all([fetchTasks(), fetchStageExecutors()]);
 
+const modalEl = ref(null);
+let modal = null;
+const activeTask = ref(null);
+const isEditing = ref(false);
+
 async function openAddModal() {
   const { data } = await axios.get("/api/tasks/next-number/", {
     params: { stage: props.stageId },
   });
-  activeTask.value = {
-    task_number: data.next_number,
-    executor: null,
-    cost: "",
-    description: "",
-  };
+  activeTask.value = { task_number: data.next_number, executor: null, cost: "", description: "" };
   isEditing.value = true;
   modal.show();
 }
@@ -121,8 +105,6 @@ async function onTaskRemove(task) {
   stepBackIfLastRemoved();
   await fetchStageExecutors();
 }
-
-watch(page, fetchTasks);
 
 onMounted(async () => {
   modal = new Modal(modalEl.value);
