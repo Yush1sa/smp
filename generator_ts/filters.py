@@ -15,5 +15,5 @@ class ProjectFilter(django_filters.FilterSet):
 
     def filter_person(self, queryset, name, value):
         return queryset.filter(
-            Q(manager_id=value) | Q(customer_id=value)
-        )
+            Q(manager_id=value) | Q(customer_id=value) | Q(projectstage__stagetask__executor_id=value)
+        ).distinct()
