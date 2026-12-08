@@ -22,6 +22,7 @@ class Profile(models.Model):
     user = models.OneToOneField("auth.User", on_delete=models.CASCADE, null=True, blank=True)
     fio = models.CharField("ФИО", max_length=255,blank=True, default="")
     roles = models.ManyToManyField(Role, blank=True, verbose_name="Роли")
+    totp_key = models.TextField("TOTP ключа", null=True, blank=True)
 
     @property
     def short_fio(self) -> str:

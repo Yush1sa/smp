@@ -8,6 +8,7 @@ const useProfileStore = defineStore('profileStore', () => {
     const isAuthenticated = ref(false);
     const userName = ref(null);
     const isInitialized = ref(false);
+    const isTotpActive = ref(false);
 
     async function fetchMe() {
       try {
@@ -15,6 +16,7 @@ const useProfileStore = defineStore('profileStore', () => {
             axios.defaults.headers.common['X-CSRFToken'] = Cookies.get("csrftoken");
             isAuthenticated.value = Boolean(r.data.is_authenticated);
             userName.value = isAuthenticated.value ? r.data.username : null;
+            isTotpActive.value = r.data.totp_active;
         } catch (e) {
             isAuthenticated.value = false;
             userName.value = null;
@@ -33,17 +35,15 @@ const useProfileStore = defineStore('profileStore', () => {
 
     async function logout() {
         const r = await axios.post("/api/profile/logout/")
+        isTotpActive.value = false;
         await fetchMe()
     }
-
-    onBeforeMount(() => {
-      fetchMe();
-    })
 
     return {
         isAuthenticated,
         userName,
         isInitialized,
+        isTotpActive,
 
         fetchMe,
         login,

@@ -116,7 +116,7 @@ onMounted(async () => {
               </th>
               <th colspan="2">
                 <select v-model="filters.person" class="form-select form-select-sm">
-                  <option value="">Все (менеджер или заказчик)</option>
+                  <option value="">Все пользователи</option>
                   <option v-for="u in users" :key="u.id" :value="u.id">
                     {{ u.full_name }}
                   </option>

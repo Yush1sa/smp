@@ -11,7 +11,6 @@ const props = defineProps({
 const emit = defineEmits(["updated"]);
 
 const fileInput = ref(null);
-const isUploading = ref(false);
 
 const albumModalEl = ref(null);
 let albumModal = null;
@@ -36,14 +35,13 @@ async function onFilesSelected(event) {
   const files = Array.from(event.target.files || []);
   if (!files.length) return;
 
-  isUploading.value = true;
   for (const file of files) {
     const formData = new FormData();
     formData.append("stage", props.stageId);
     formData.append("image", file);
     await axios.post("/api/stage-pictures/", formData);
   }
-  isUploading.value = false;
+
   if (fileInput.value) fileInput.value.value = "";
   emit("updated");
 }
@@ -68,8 +66,8 @@ defineExpose({ openAlbum });
       <h3 class="h6 mb-0">Альбом этапа ({{ pictures.length }})</h3>
 
       <input ref="fileInput" type="file" multiple accept="image/*" hidden @change="onFilesSelected" />
-      <button class="btn btn-primary btn-sm" :disabled="isUploading" @click="fileInput.click()">
-        {{ isUploading ? "Загрузка..." : "Добавить фото" }}
+      <button class="btn btn-primary btn-sm" @click="fileInput.click()">
+        Добавить фото
       </button>
     </div>
 

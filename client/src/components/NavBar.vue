@@ -1,16 +1,32 @@
 <script setup>
-
+import { onMounted, onUnmounted, ref} from "vue";
+import { storeToRefs } from "pinia";
 import useProfileStore from "@/stores/profileStore.js";
-import {storeToRefs} from "pinia";
+import TotpModal from "@/components/TotpModal.vue";
+import {useRouter} from "vue-router";
 
 const profileStore = useProfileStore();
-const {
-    isAuthenticated,
-    userName
-} = storeToRefs(profileStore)
+const { isAuthenticated, userName , isTotpActive} = storeToRefs(profileStore);
+
+const router = useRouter();
+const totpModal = ref(null);
+
+const openTotp = () => {
+  isTotpActive.value = false;
+  totpModal.value?.open("verify");
+};
+
+onMounted(() => {
+  window.addEventListener("totp-required", openTotp);
+});
+
+onUnmounted(() => {
+  window.removeEventListener("totp-required", openTotp);
+});
 
 async function onLogoutButtonClick() {
-    profileStore.logout()
+  await profileStore.logout();
+  router.push('/login')
 }
 
 </script>
@@ -18,40 +34,61 @@ async function onLogoutButtonClick() {
 <template>
   <nav class="navbar sticky-top navbar-expand-sm bg-body-tertiary">
     <div class="container-fluid">
-      <a class="navbar-brand" href="#">SMP</a>
-      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav" aria-controls="navbarNav" aria-expanded="false" aria-label="Toggle navigation">
+      <router-link class="navbar-brand" to="/">SMP</router-link>
+      <button
+        class="navbar-toggler"
+        type="button"
+        data-bs-toggle="collapse"
+        data-bs-target="#navbarNav"
+        aria-controls="navbarNav"
+        aria-expanded="false"
+        aria-label="Toggle navigation"
+      >
         <span class="navbar-toggler-icon"></span>
       </button>
+
       <div class="collapse navbar-collapse w-100 justify-content-between" id="navbarNav">
         <ul class="navbar-nav">
           <li class="nav-item">
-            <router-link class="nav-link" to="/">Home</router-link>
+            <router-link class="nav-link" to="/">Главная</router-link>
           </li>
           <li class="nav-item">
             <router-link class="nav-link" to="/projects">Проекты</router-link>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="/admin">Admin</a>
+            <a class="nav-link" href="/admin">Админ панель</a>
           </li>
         </ul>
-        <div v-if="isAuthenticated">
-          <form role="search">
-                Авторизован: {{ userName }}
-            <button class="btn btn-outline-success" type="submit" @click="onLogoutButtonClick()">
-                Выйти
-            </button>
-          </form>
+
+        <div v-if="isAuthenticated" class="d-flex align-items-center gap-2">
+          <span class="small text-body-secondary">
+            Авторизован: <strong>{{ userName }}</strong>
+          </span>
+
+          <button
+            type="button"
+            class="btn btn-sm"
+            :class="isTotpActive ? 'btn-outline-success' : 'btn-outline-warning'"
+            @click="openTotp"
+          >
+            {{ isTotpActive ? "2FA активна" : "2FA (TOTP)" }}
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-outline-danger btn-sm"
+            @click="onLogoutButtonClick"
+          >
+            Выйти
+          </button>
         </div>
+
         <div v-else>
-          <form role="search">
-            <router-link class="btn btn-primary" to="/login">Войти</router-link>
-          </form>
+          <router-link class="btn btn-primary btn-sm" to="/login">Войти</router-link>
         </div>
       </div>
     </div>
   </nav>
+
+  <TotpModal ref="totpModal" @verified="isTotpActive = true" />
 </template>
-
-<style scoped>
-
-</style>

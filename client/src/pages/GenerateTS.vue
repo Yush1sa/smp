@@ -16,10 +16,6 @@ const projectStages = ref([]);
 const project = ref(null)
 const projectId = route.params.id
 
-const loading = ref(false);
-const generating = ref(false);
-
-
 async function fetchProject() {
   const { data } = await axios.get(`/api/projects/${projectId}/`);
   project.value = data;
@@ -54,7 +50,7 @@ onMounted(async () => {
 
 async function generate() {
   if (!executorId.value || paidStages.value.length === 0) return;
-  generating.value = true;
+
   const response = await axios.post(
     "/api/projects/generate-ts/",
     {
@@ -66,18 +62,14 @@ async function generate() {
       manager_position: managerPosition.value,
     },
     { responseType: "blob" }
-  );
-
-
+    );
 
   const url = URL.createObjectURL(new Blob([response.data]));
   const a = document.createElement("a");
   a.href = url;
 
   const username = projectExecutors.value.find((u) => u.id === executorId.value)?.username || "unknown";
-  const timestamp = new Date().toLocaleString("ru-RU").slice(0, 17).replace(", ", "-")
-
-
+  const timestamp = new Date().toLocaleString("ru-RU").slice(0, 17).replace(", ", "-").replace(/:/g, "-")
   a.download = `Ts_${projectId}_${username}_${timestamp}.docx`;
 
   document.body.appendChild(a);
@@ -92,6 +84,7 @@ async function generate() {
     <router-link :to="`/projects/${projectId}`" class="btn btn-outline-secondary btn-sm mb-2">
         ← К проекту
     </router-link>
+
     <div class="card shadow-sm">
       <div class="card-header bg-white">
         <h5 class="mb-0">Формирование ТЗ</h5>
@@ -129,7 +122,7 @@ async function generate() {
             class="form-select"
             multiple
             size="6"
-            :disabled="!executorId || loading"
+            :disabled="!executorId"
           >
             <option
               v-for="s in projectStages"

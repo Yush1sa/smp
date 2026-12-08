@@ -1,25 +1,27 @@
+import datetime
+import time
 from typing import Any
-from urllib import response
 
+import pyotp
 from django.db.models import Q, Max
 from django.http import FileResponse
-from rest_framework.response import Response
-from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
-from rest_framework import mixins, status
-from rest_framework.decorators import action, permission_classes
-from rest_framework.permissions import AllowAny, IsAuthenticated
-
-from filters import ProjectFilter
-from generator_ts.pagination import DefaultPagination
-
 from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
 from django.contrib.auth import authenticate
 
+from rest_framework.response import Response
+from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
+from rest_framework import mixins, serializers, status
+from rest_framework.decorators import action
+from rest_framework.permissions import AllowAny, IsAdminUser
+
+from generator_ts.filters import ProjectFilter
+from generator_ts.pagination import DefaultPagination
 from generator_ts.models import *
 from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer, UserSerializer, \
     StagePictureSerializer, GenerateTSSerializer
 from generator_ts.services.generator_technical_specification import generate_ts
+from permissions import TotpRequired
 
 
 class ProjectsViewSet(
@@ -91,7 +93,7 @@ class ProjectsViewSet(
         users = UserSerializer(qs.distinct(), many=True).data
         return Response(users)
 
-    @action(detail=False, url_path='generate-ts', methods=['POST'])
+    @action(detail=False, url_path='generate-ts', methods=['POST'], permission_classes=[TotpRequired])
     def generate_ts(self, request):
         project = Project.objects.get(pk=request.data.get('project'))
         serializer = GenerateTSSerializer(
@@ -155,6 +157,7 @@ class StagePictureViewSet(
 ):
     queryset = StagePicture.objects.all()
     serializer_class = StagePictureSerializer
+    permission_classes = [TotpRequired]
 
 class StageTaskViewSet(
     mixins.ListModelMixin,
@@ -201,6 +204,45 @@ class UserViewSet(ReadOnlyModelViewSet):
 class ProfileViewSet(GenericViewSet):
     queryset = User.objects.all()
 
+
+    @action(detail=False, url_path="refresh-totp", methods=['POST'])
+    def refresh_totp(self, request, *args, **kwargs):
+        random_str = pyotp.random_base32()
+        self.request.user.profile.totp_key = random_str
+        self.request.user.profile.save()
+
+        k = pyotp.totp.TOTP(self.request.user.profile.totp_key)
+
+        url = k.provisioning_uri(self.request.user.username, issuer_name="Система управления проектами")
+        return Response({
+            'url': url
+        })
+
+    @action(detail=False, url_path="validate-totp", methods=['POST'])
+    def validate_totp(self, request, *args, **kwargs):
+        class InnerSerializer(serializers.Serializer):
+            key = serializers.CharField()
+
+        serializer = InnerSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        totp_key = request.user.profile.totp_key
+        if not totp_key:
+            return Response(
+                {"status": "restricted", "detail": "Сначала сгенерируйте QR-код на вкладке «Настройка 2FA»."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        k = pyotp.totp.TOTP(totp_key)
+
+        if k.verify(serializer.validated_data["key"]):
+            request.session["totp_activated"] = True
+            request.session["totp_timeout"] = time.time() + 5 * 60
+            return Response({"status": "ok"})
+
+        request.session["totp_activated"] = False
+        return Response({"status": "restricted"}, status=status.HTTP_400_BAD_REQUEST)
+
     @action(detail=False, url_path='me', methods=['GET'], permission_classes=[AllowAny])
     def get_me(self, request, *args, **kwargs):
         data : dict[str, Any] = {
@@ -208,12 +250,15 @@ class ProfileViewSet(GenericViewSet):
         }
 
         if self.request.user.is_authenticated:
+            totp_activated = request.session.get("totp_activated", False)
+            totp_timeout = request.session.get("totp_timeout", 0)
+
             data.update({
                 "username": self.request.user.username,
                 "id": self.request.user.id,
-                "roles": list(self.request.user.profile.roles.values_list('name', flat=True))
+                "roles": list(self.request.user.profile.roles.values_list("name", flat=True)),
+                "totp_active": bool(totp_activated and time.time() < totp_timeout),
             })
-
 
         return Response(data=data)
 
