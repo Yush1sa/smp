@@ -1,4 +1,3 @@
-import datetime
 import time
 from typing import Any
 
@@ -13,7 +12,7 @@ from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
 from rest_framework import mixins, serializers, status
 from rest_framework.decorators import action
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.permissions import AllowAny
 
 from generator_ts.filters import ProjectFilter
 from generator_ts.pagination import DefaultPagination
@@ -21,7 +20,7 @@ from generator_ts.models import *
 from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer, UserSerializer, \
     StagePictureSerializer, GenerateTSSerializer
 from generator_ts.services.generator_technical_specification import generate_ts
-from permissions import TotpRequired
+from generator_ts.permissions import TotpRequired
 
 
 class ProjectsViewSet(
@@ -32,7 +31,10 @@ class ProjectsViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet
 ):
-    queryset = Project.objects.all().order_by('-id')
+    queryset = Project.objects.select_related(
+        "manager", "manager__profile",
+        "customer", "customer__profile"
+    ).all().order_by('-id')
     serializer_class = ProjectsSerializer
     pagination_class = DefaultPagination
     filterset_class = ProjectFilter
@@ -86,7 +88,12 @@ class ProjectsViewSet(
     @action(detail=False, url_path='executors', methods=['GET'])
     def executors(self, request):
         project_id = request.query_params.get('project')
-        qs = User.objects.filter(stagetask__isnull=False)
+        qs = (
+            User.objects
+            .filter(stagetask__isnull=False)
+            .select_related("profile")
+            .prefetch_related("profile__roles")
+        )
         if project_id:
             qs = qs.filter(stagetask__stage__project=project_id)
 
@@ -116,7 +123,6 @@ class ProjectsViewSet(
         response = FileResponse(
             buffer,
             as_attachment=True,
-            filename=f"Ts_{project.id}.docx",
             content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         )
 
@@ -130,7 +136,12 @@ class ProjectStageViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet
 ):
-    queryset = ProjectStage.objects.all().order_by('stage_number')
+    queryset = (
+        ProjectStage.objects
+        .select_related("project")
+        .prefetch_related("pictures")
+        .order_by("stage_number")
+    )
     serializer_class = ProjectStageSerializer
     pagination_class = DefaultPagination
     filterset_fields = {
@@ -167,7 +178,11 @@ class StageTaskViewSet(
     mixins.DestroyModelMixin,
     GenericViewSet
 ):
-    queryset = StageTask.objects.all().order_by('task_number')
+    queryset = (
+        StageTask.objects
+        .select_related("executor", "executor__profile")
+        .order_by("task_number")
+    )
     serializer_class = StageTaskSerializer
     pagination_class = DefaultPagination
     filterset_fields = {
@@ -181,7 +196,12 @@ class StageTaskViewSet(
     @action(detail=False, url_path='executors', methods=['GET'])
     def executors(self, request):
         stage_id = request.query_params.get('stage')
-        qs = User.objects.filter(stagetask__isnull=False)
+        qs = (
+            User.objects
+            .filter(stagetask__isnull=False)
+            .select_related("profile")
+            .prefetch_related("profile__roles")
+        )
         if stage_id:
             qs = qs.filter(stagetask__stage_id=stage_id)
 
@@ -198,7 +218,9 @@ class StageTaskViewSet(
         return Response({'next_number': (max_num or 0) + 1})
 
 class UserViewSet(ReadOnlyModelViewSet):
-    queryset = User.objects.all()
+    queryset = (
+        User.objects.select_related("profile").all()
+    )
     serializer_class = UserSerializer
 
 class ProfileViewSet(GenericViewSet):

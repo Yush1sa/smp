@@ -26,6 +26,8 @@ class ProjectStageSerializer(serializers.ModelSerializer):
 
 
 class StageTaskSerializer(serializers.ModelSerializer):
+    executor_name = serializers.CharField(source="executor.profile.short_fio", read_only=True)
+
     class Meta:
         model = StageTask
         fields = '__all__'

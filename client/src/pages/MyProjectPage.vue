@@ -115,12 +115,12 @@ onMounted(async () => {
                 </div>
               </th>
               <th colspan="2">
-                <select v-model="filters.person" class="form-select form-select-sm">
-                  <option value="">Все пользователи</option>
-                  <option v-for="u in users" :key="u.id" :value="u.id">
-                    {{ u.full_name }}
-                  </option>
-                </select>
+                <input
+                  v-model.trim="filters.person"
+                  type="text"
+                  class="form-control form-control-sm"
+                  placeholder="Менеджер, заказчик или исполнитель..."
+                />
               </th>
               <th class="text-end">
                 <button

@@ -12,7 +12,6 @@ const router = useRouter();
 const totpModal = ref(null);
 
 const openTotp = () => {
-  isTotpActive.value = false;
   totpModal.value?.open("verify");
 };
 

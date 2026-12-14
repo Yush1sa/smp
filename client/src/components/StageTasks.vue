@@ -1,6 +1,6 @@
 <script setup>
 import axios from "axios";
-import { computed, onMounted, ref, watch } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { Modal } from "bootstrap";
 import { usePaginatedList } from "@/composables/usePaginatedList.js";
 import { useTableFilters } from "@/composables/useTableFilters.js";
@@ -12,16 +12,12 @@ const props = defineProps({
   stageId: { type: [String, Number], required: true },
 });
 
-// --- Справочники и форматирование ---
 const users = ref([]);
 const stageExecutors = ref([]);
 
-const usersMap = computed(() => new Map(users.value.map((u) => [u.id, u.full_name])));
-const userName = (id) => usersMap.value.get(id) ?? "—";
 const formatCost = (val) =>
   val != null ? `${Number(val).toLocaleString("ru-RU", { minimumFractionDigits: 2 })} ₽` : "—";
 
-// --- Список задач и фильтры ---
 const {
   items: tasks,
   total,
@@ -51,8 +47,8 @@ const { filters, cleanParams, resetFilters } = useTableFilters(
 
 watch(page, fetchTasks);
 
-// --- Загрузка данных ---
 async function fetchUsers() {
+  if (users.value.length) return;
   const { data } = await axios.get("/api/users/");
   users.value = Array.isArray(data) ? data : data.results;
 }
@@ -191,7 +187,7 @@ onMounted(async () => {
             >
               <td class="fw-semibold">{{ task.task_number }}</td>
               <td class="text-truncate" style="max-width: 350px">{{ task.description }}</td>
-              <td class="text-nowrap">{{ userName(task.executor) }}</td>
+              <td class="text-nowrap">{{ task.executor_name || "—" }}</td>
               <td class="text-nowrap">{{ formatCost(task.cost) }}</td>
               <td class="text-end">
                 <button class="btn btn-sm btn-outline-danger" @click.stop="onTaskRemove(task)">
@@ -234,7 +230,7 @@ onMounted(async () => {
             <div v-else class="row g-3">
               <div class="col-md-6">
                 <div class="text-body-secondary small">Исполнитель</div>
-                <div class="fw-semibold">{{ userName(activeTask.executor) }}</div>
+                <div class="fw-semibold">{{ activeTask.executor_name || "—" }}</div>
               </div>
               <div class="col-md-6">
                 <div class="text-body-secondary small">Стоимость</div>

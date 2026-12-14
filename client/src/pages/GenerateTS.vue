@@ -1,9 +1,9 @@
 <script setup>
 import axios from "axios";
 import { onMounted, ref, watch } from "vue";
-import {useRoute} from "vue-router";
+import { useRoute } from "vue-router";
 
-const route = useRoute();
+const projectId = useRoute().params.id;
 
 const executorId = ref(null);
 const paidStages = ref([]);
@@ -13,13 +13,6 @@ const managerPosition = ref("");
 
 const projectExecutors = ref([]);
 const projectStages = ref([]);
-const project = ref(null)
-const projectId = route.params.id
-
-async function fetchProject() {
-  const { data } = await axios.get(`/api/projects/${projectId}/`);
-  project.value = data;
-}
 
 async function fetchProjectExecutors() {
   const { data } = await axios.get("/api/projects/executors/", {
@@ -28,30 +21,19 @@ async function fetchProjectExecutors() {
   projectExecutors.value = data;
 }
 
-async function fetchStagesForExecutor() {
-  if (!executorId.value) {
-    projectStages.value = [];
-    paidStages.value = [];
-    return;
-  }
-  const { data } = await axios.get("/api/projects/stages/", {
-      params: { project: projectId, executor: executorId.value },
-  });
-  projectStages.value = data;
+watch(executorId, async (id) => {
   paidStages.value = [];
-}
-
-watch(executorId, fetchStagesForExecutor);
-
-onMounted(async () => {
-  await fetchProjectExecutors()
-  await fetchProject()
+  projectStages.value = id
+    ? (await axios.get("/api/projects/stages/", { params: { project: projectId, executor: id } })).data
+    : [];
 });
 
-async function generate() {
-  if (!executorId.value || paidStages.value.length === 0) return;
+onMounted(fetchProjectExecutors);
 
-  const response = await axios.post(
+async function generate() {
+  if (!executorId.value || !paidStages.value.length) return;
+
+  const { data } = await axios.post(
     "/api/projects/generate-ts/",
     {
       project: projectId,
@@ -62,22 +44,20 @@ async function generate() {
       manager_position: managerPosition.value,
     },
     { responseType: "blob" }
-    );
-
-  const url = URL.createObjectURL(new Blob([response.data]));
-  const a = document.createElement("a");
-  a.href = url;
+  );
 
   const username = projectExecutors.value.find((u) => u.id === executorId.value)?.username || "unknown";
-  const timestamp = new Date().toLocaleString("ru-RU").slice(0, 17).replace(", ", "-").replace(/:/g, "-")
-  a.download = `Ts_${projectId}_${username}_${timestamp}.docx`;
+  const stamp = new Date().toISOString().slice(0, 16).replace("T", "_").replace(":", "-");
 
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
+  const url = URL.createObjectURL(data);
+  Object.assign(document.createElement("a"), {
+    href: url,
+    download: `Ts_${projectId}_${username}_${stamp}.docx`,
+  }).click();
   URL.revokeObjectURL(url);
 }
 </script>
+
 
 <template>
   <div class="container py-4">

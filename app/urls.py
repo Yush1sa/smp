@@ -18,7 +18,7 @@ Including another URLconf
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
-
+from debug_toolbar.toolbar import debug_toolbar_urls
 
 from rest_framework.routers import DefaultRouter
 from app import settings
@@ -32,9 +32,10 @@ router.register('stage-pictures', StagePictureViewSet, basename='stage-pictures'
 router.register('tasks', StageTaskViewSet, basename='tasks')
 router.register('profile', ProfileViewSet, basename='profile')
 router.register('users', UserViewSet, basename='users')
-
+ 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/', include(router.urls)),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT) \
-  + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT) 
+  + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT) \
+  + debug_toolbar_urls()
