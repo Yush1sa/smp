@@ -10,16 +10,19 @@ import { PAGE_SIZE_PROJECTS } from "@/constants.js";
 import {useTableFilters} from "@/composables/useTableFilters.js";
 
 const users = ref([]);
+const stats = ref(null);
+
 const addModalEl = ref(null);
 let addModal = null;
 
 const usersMap = computed(() => new Map(users.value.map((u) => [u.id, u.full_name])));
 const userName = (id) => usersMap.value.get(id) ?? "—";
 const formatDate = (val) => (val ? new Date(val).toLocaleDateString("ru-RU") : "—");
+const formatCost = (val) =>
+  val != null ? `${Number(val).toLocaleString("ru-RU", { minimumFractionDigits: 2 })} ₽` : "0,00 ₽";
 
 const {
   items: projects,
-  total,
   page,
   totalPages,
   fetchList: fetchProjects,
@@ -30,6 +33,15 @@ const {
   params: () => cleanParams(),
 });
 
+async function fetchStats() {
+  const { data } = await axios.get("/api/projects/stats/", {
+    params: cleanParams(),
+  });
+  stats.value = data;
+}
+
+const reload = () => Promise.all([fetchProjects(), fetchStats()]);
+
 const { filters, cleanParams, resetFilters } = useTableFilters(
   () => ({
     title__icontains: "",
@@ -37,13 +49,13 @@ const { filters, cleanParams, resetFilters } = useTableFilters(
     dend__lte: "",
     person: "",
   }),
-  { page, fetchList: fetchProjects }
+  { page, fetchList: reload}
 );
 
 async function onProjectAdd(data) {
   await axios.post("/api/projects/", data);
   addModal.hide();
-  await fetchProjects();
+  await reload();
 }
 
 async function onProjectRemove(project) {
@@ -51,6 +63,7 @@ async function onProjectRemove(project) {
 
   await axios.delete(`/api/projects/${project.id}/`);
   stepBackIfLastRemoved();
+  await fetchStats();
 }
 
 function openAddModal() {
@@ -64,7 +77,7 @@ onMounted(async () => {
   const r = await axios.get("/api/users/");
   users.value = Array.isArray(r.data) ? r.data : r.data.results;
 
-  await fetchProjects();
+  await reload();
 });
 </script>
 
@@ -73,9 +86,29 @@ onMounted(async () => {
     <div class="d-flex justify-content-between align-items-center mb-3">
       <div>
         <h1 class="h4 mb-0">Проекты</h1>
-        <div class="text-body-secondary small">Всего: {{ total }}</div>
       </div>
       <button class="btn btn-primary" @click="openAddModal">Добавить проект</button>
+    </div>
+
+    <div v-if="stats" class="row g-2 mb-3">
+      <div class="col-6 col-md-3">
+        <div class="card card-body py-2 px-3">
+          <div class="text-body-secondary small">Всего</div>
+          <div class="fw-semibold">{{ stats.count }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-body py-2 px-3">
+          <div class="text-body-secondary small">Активных</div>
+          <div class="fw-semibold">{{ stats.active }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-body py-2 px-3">
+          <div class="text-body-secondary small">Общий бюджет</div>
+          <div class="fw-semibold">{{ formatCost(stats.total_budget) }}</div>
+        </div>
+      </div>
     </div>
 
     <div class="card">

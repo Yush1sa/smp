@@ -14,6 +14,7 @@ const props = defineProps({
 
 const users = ref([]);
 const stageExecutors = ref([]);
+const stats = ref(null);
 
 const formatCost = (val) =>
   val != null ? `${Number(val).toLocaleString("ru-RU", { minimumFractionDigits: 2 })} ₽` : "—";
@@ -34,6 +35,18 @@ const {
   }),
 });
 
+async function fetchStats() {
+  const { data } = await axios.get("/api/tasks/stats/", {
+    params: {
+      stage: props.stageId,
+      ...cleanParams(),
+    },
+  });
+  stats.value = data;
+}
+
+
+
 const { filters, cleanParams, resetFilters } = useTableFilters(
   () => ({
     task_number: "",
@@ -42,8 +55,10 @@ const { filters, cleanParams, resetFilters } = useTableFilters(
     cost__gte: "",
     cost__lte: "",
   }),
-  { page, fetchList: fetchTasks }
+  { page, fetchList: () => Promise.all([fetchTasks(), fetchStats()]) }
 );
+
+
 
 watch(page, fetchTasks);
 
@@ -60,7 +75,7 @@ async function fetchStageExecutors() {
   stageExecutors.value = data;
 }
 
-const refresh = () => Promise.all([fetchTasks(), fetchStageExecutors()]);
+const refresh = () => Promise.all([fetchTasks(), fetchStageExecutors(), fetchStats()]);
 
 const modalEl = ref(null);
 let modal = null;
@@ -73,6 +88,7 @@ async function openAddModal() {
   });
   activeTask.value = { task_number: data.next_number, executor: null, cost: "", description: "" };
   isEditing.value = true;
+  await fetchUsers()
   modal.show();
 }
 
@@ -99,12 +115,12 @@ async function onTaskRemove(task) {
   await axios.delete(`/api/tasks/${task.id}/`);
   modal?.hide();
   stepBackIfLastRemoved();
-  await fetchStageExecutors();
+  await Promise.all([fetchStageExecutors(), fetchStats()]);
 }
 
 onMounted(async () => {
   modal = new Modal(modalEl.value);
-  await Promise.all([fetchUsers(), refresh()]);
+  await refresh();
 });
 </script>
 
@@ -115,6 +131,35 @@ onMounted(async () => {
       <button class="btn btn-primary btn-sm" @click="openAddModal">
         Добавить задачу
       </button>
+    </div>
+
+    <div v-if="stats" class="row g-2 mb-3">
+      <div class="col-6 col-md-3">
+        <div class="card card-body py-2 px-3">
+          <div class="text-body-secondary small">Задач / Исполнителей</div>
+          <div class="fw-semibold">{{ stats.count }} / {{ stats.executors_count }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-body py-2 px-3">
+          <div class="text-body-secondary small">Общая стоимость</div>
+          <div class="fw-semibold">{{ formatCost(stats.total_cost) }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-body py-2 px-3">
+          <div class="text-body-secondary small">Средняя стоимость</div>
+          <div class="fw-semibold">{{ formatCost(stats.avg_cost) }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-body py-2 px-3">
+          <div class="text-body-secondary small">Мин. / Макс.</div>
+          <div class="fw-semibold">
+            {{ formatCost(stats.min_cost) }} – {{ formatCost(stats.max_cost) }}
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="card">

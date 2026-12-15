@@ -2,11 +2,12 @@ import time
 from typing import Any
 
 import pyotp
-from django.db.models import Q, Max
+from django.db.models import Avg, Count, Max, Min, Q, Sum
 from django.http import FileResponse
 from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
 from django.contrib.auth import authenticate
+from django.utils import timezone
 
 from rest_framework.response import Response
 from rest_framework.viewsets import GenericViewSet, ReadOnlyModelViewSet
@@ -64,6 +65,29 @@ class ProjectsViewSet(
 
         return qs.filter(query).distinct()
 
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        active = serializers.IntegerField()
+        earliest_start = serializers.DateField(allow_null=True)
+        latest_end = serializers.DateField(allow_null=True)
+        total_budget = serializers.DecimalField(max_digits=18, decimal_places=2, allow_null=True)
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        qs = self.filter_queryset(self.get_queryset())
+        today = timezone.localdate()
+
+        stats = qs.aggregate(
+            count=Count("id", distinct=True),
+            active=Count("id", filter=Q(dend__gte=today), distinct=True),
+        )
+        budget = StageTask.objects.filter(stage__project__in=qs).aggregate(
+            total_budget=Sum("cost"),
+        )
+        stats.update(budget)
+
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
 
     @action(detail=False, url_path='stages', methods=['GET'])
     def stages(self, request):
@@ -152,6 +176,30 @@ class ProjectStageViewSet(
         "customer_deadline": ["gte", "lte"],
     }
 
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        nearest_deadline = serializers.DateField(allow_null=True)
+        latest_deadline = serializers.DateField(allow_null=True)
+        total_cost = serializers.DecimalField(max_digits=18, decimal_places=2, allow_null=True)
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        qs = self.filter_queryset(self.get_queryset())
+
+        stats = qs.aggregate(
+            count=Count("*"),
+            nearest_deadline=Min("executor_deadline"),
+            latest_deadline=Max("customer_deadline"),
+        )
+        cost = StageTask.objects.filter(stage__in=qs).aggregate(
+            total_cost=Sum("cost"),
+        )
+
+        stats.update(cost)
+
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
+
     @action(detail=False, url_path='next-number', methods=['GET'])
     def next_number(self, request):
         project_id = request.query_params.get('project')
@@ -192,6 +240,30 @@ class StageTaskViewSet(
         'executor': ['exact'],
         'cost': ['gte', 'lte'],
     }
+
+    class StatsSerializer(serializers.Serializer):
+        count = serializers.IntegerField()
+        executors_count = serializers.IntegerField()
+        total_cost = serializers.DecimalField(max_digits=18, decimal_places=2, allow_null=True)
+        avg_cost = serializers.DecimalField(max_digits=18, decimal_places=2, allow_null=True)
+        min_cost = serializers.DecimalField(max_digits=18, decimal_places=2, allow_null=True)
+        max_cost = serializers.DecimalField(max_digits=18, decimal_places=2, allow_null=True)
+
+    @action(detail=False, methods=["GET"], url_path="stats")
+    def get_stats(self, request, *args, **kwargs):
+        qs = self.filter_queryset(self.get_queryset())
+
+        stats = qs.aggregate(
+            count=Count("*"),
+            executors_count=Count("executor", distinct=True),
+            total_cost=Sum("cost"),
+            avg_cost=Avg("cost"),
+            min_cost=Min("cost"),
+            max_cost=Max("cost"),
+        )
+
+        serializer = self.StatsSerializer(instance=stats)
+        return Response(serializer.data)
 
     @action(detail=False, url_path='executors', methods=['GET'])
     def executors(self, request):

@@ -13,7 +13,11 @@ const props = defineProps({
   projectId: { type: [String, Number], required: true },
 });
 
+const stats = ref(null);
+
 const formatDate = (val) => (val ? new Date(val).toLocaleDateString("ru-RU") : "—");
+const formatCost = (val) =>
+  val != null ? `${Number(val).toLocaleString("ru-RU", { minimumFractionDigits: 2 })} ₽` : "0,00 ₽";
 
 const {
   items: stages,
@@ -31,6 +35,15 @@ const {
   }),
 });
 
+async function fetchStats() {
+  const { data } = await axios.get("/api/stages/stats/", {
+    params: { project: props.projectId, ...cleanParams() },
+  });
+  stats.value = data;
+}
+
+const reload = () => Promise.all([fetchStages(), fetchStats()]);
+
 const { filters, cleanParams, resetFilters } = useTableFilters(
   () => ({
     stage_number: "",
@@ -38,8 +51,10 @@ const { filters, cleanParams, resetFilters } = useTableFilters(
     executor_deadline__lte: "",
     customer_deadline__lte: "",
   }),
-  { page, fetchList: fetchStages }
+  { page, fetchList: reload }
 );
+
+
 
 watch(page, fetchStages);
 
@@ -70,18 +85,19 @@ async function onStageAdd(payload) {
     project: props.projectId,
   });
   addModal.hide();
-  await fetchStages();
+  await reload();
 }
 
 async function onStageRemove(stage) {
   if (!confirm(`Удалить этап №${stage.stage_number} «${stage.title}» вместе с задачами?`)) return;
   await axios.delete(`/api/stages/${stage.id}/`);
   stepBackIfLastRemoved();
+  await fetchStats()
 }
 
 onMounted(async () => {
   addModal = new Modal(addModalEl.value);
-  await fetchStages();
+  await reload();
 });
 </script>
 
@@ -92,6 +108,33 @@ onMounted(async () => {
       <button class="btn btn-primary btn-sm" @click="openAddModal">
         Добавить этап
       </button>
+    </div>
+
+     <div v-if="stats" class="row g-2 mb-3">
+      <div class="col-6 col-md-3">
+        <div class="card card-body py-2 px-3">
+          <div class="text-body-secondary small">Всего этапов</div>
+          <div class="fw-semibold">{{ stats.count }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-body py-2 px-3">
+          <div class="text-body-secondary small">Стоимость этапов</div>
+          <div class="fw-semibold">{{ formatCost(stats.total_cost) }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-body py-2 px-3">
+          <div class="text-body-secondary small">Ближайший срок сдачи</div>
+          <div class="fw-semibold">{{ formatDate(stats.nearest_deadline) }}</div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="card card-body py-2 px-3">
+          <div class="text-body-secondary small">Крайний срок приёмки</div>
+          <div class="fw-semibold">{{ formatDate(stats.latest_deadline) }}</div>
+        </div>
+      </div>
     </div>
 
     <div class="card">
