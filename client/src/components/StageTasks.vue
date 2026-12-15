@@ -88,7 +88,6 @@ async function openAddModal() {
   });
   activeTask.value = { task_number: data.next_number, executor: null, cost: "", description: "" };
   isEditing.value = true;
-  await fetchUsers()
   modal.show();
 }
 
@@ -120,7 +119,7 @@ async function onTaskRemove(task) {
 
 onMounted(async () => {
   modal = new Modal(modalEl.value);
-  await refresh();
+  await Promise.all([refresh(), fetchUsers()]);
 });
 </script>
 
@@ -131,35 +130,6 @@ onMounted(async () => {
       <button class="btn btn-primary btn-sm" @click="openAddModal">
         Добавить задачу
       </button>
-    </div>
-
-    <div v-if="stats" class="row g-2 mb-3">
-      <div class="col-6 col-md-3">
-        <div class="card card-body py-2 px-3">
-          <div class="text-body-secondary small">Задач / Исполнителей</div>
-          <div class="fw-semibold">{{ stats.count }} / {{ stats.executors_count }}</div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="card card-body py-2 px-3">
-          <div class="text-body-secondary small">Общая стоимость</div>
-          <div class="fw-semibold">{{ formatCost(stats.total_cost) }}</div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="card card-body py-2 px-3">
-          <div class="text-body-secondary small">Средняя стоимость</div>
-          <div class="fw-semibold">{{ formatCost(stats.avg_cost) }}</div>
-        </div>
-      </div>
-      <div class="col-6 col-md-3">
-        <div class="card card-body py-2 px-3">
-          <div class="text-body-secondary small">Мин. / Макс.</div>
-          <div class="fw-semibold">
-            {{ formatCost(stats.min_cost) }} – {{ formatCost(stats.max_cost) }}
-          </div>
-        </div>
-      </div>
     </div>
 
     <div class="card">
