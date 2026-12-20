@@ -2,8 +2,8 @@ import time
 from typing import Any
 
 import pyotp
+from django.core.files.base import ContentFile
 from django.db.models import Avg, Count, Max, Min, Q, Sum
-from django.http import FileResponse
 from django.contrib.auth import login as django_login
 from django.contrib.auth import logout as django_logout
 from django.contrib.auth import authenticate
@@ -18,7 +18,7 @@ from rest_framework.permissions import AllowAny
 from generator_ts.filters import ProjectFilter
 from generator_ts.pagination import DefaultPagination
 from generator_ts.models import *
-from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer, UserSerializer, \
+from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer, TechnicalSpecificationSerializer, UserSerializer, \
     StagePictureSerializer, GenerateTSSerializer
 from generator_ts.services.generator_technical_specification import generate_ts
 from generator_ts.permissions import TotpRequired
@@ -144,13 +144,37 @@ class ProjectsViewSet(
             manager_position=data.get('manager_position', ''),
         )
 
-        response = FileResponse(
-            buffer,
-            as_attachment=True,
-            content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        executor = User.objects.get(pk=data["executor_id"])
+        stamp = timezone.localtime().strftime("%Y-%m-%d_%H-%M")
+        filename = f"Ts_{project.id}_{executor.username}_{stamp}.docx"
+
+        ts_doc = TechnicalSpecification.objects.create(
+            project=project,
+            executor=executor,
+            contract_number=data["contract_number"],
+            customer_position=data.get("customer_position", ""),
+            manager_position=data.get("manager_position", ""),
         )
 
-        return response
+        ts_doc.stages.set(data["paid_stage_ids"])
+        ts_doc.file.save(filename, ContentFile(buffer.getvalue()), save=True)
+
+        return Response(TechnicalSpecificationSerializer(ts_doc, context={"request": request}).data)
+
+class TechnicalSpecificationViewSet(
+    mixins.ListModelMixin,
+    mixins.DestroyModelMixin,
+    GenericViewSet,
+):
+    queryset = (
+        TechnicalSpecification.objects
+        .select_related("executor", "executor__profile")
+        .prefetch_related("stages")
+        .all()
+    )
+    serializer_class = TechnicalSpecificationSerializer
+    permission_classes = [TotpRequired]
+    filterset_fields = {"project": ["exact"]}
 
 class ProjectStageViewSet(
     mixins.ListModelMixin,
@@ -379,3 +403,5 @@ class ProfileViewSet(GenericViewSet):
         return Response({
             'success': success
         }, status=status_code)
+
+    

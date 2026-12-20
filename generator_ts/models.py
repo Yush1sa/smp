@@ -141,3 +141,32 @@ def assign_role(user, role_id):
 
     if undefined_role:
         profile.roles.remove(undefined_role)
+
+
+class TechnicalSpecification(models.Model):
+    project = models.ForeignKey(
+        Project,
+        on_delete=models.CASCADE,
+        related_name="technical_specifications",
+        verbose_name="Проект",
+    )
+    executor = models.ForeignKey(
+        "auth.User",
+        on_delete=models.CASCADE,
+        verbose_name="Исполнитель",
+    )
+    stages = models.ManyToManyField(
+        ProjectStage,
+        verbose_name="Оплачиваемые стадии",
+    )
+    contract_number = models.CharField("Номер договора", max_length=255)
+    customer_position = models.CharField("Должность заказчика", max_length=255, blank=True, default="")
+    manager_position = models.CharField("Должность руководителя работ", max_length=255, blank=True, default="")
+    file = models.FileField("Файл ТЗ", upload_to="ts_documents/")
+    created_at = models.DateTimeField("Дата формирования", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"ТЗ #{self.id} (Проект {self.project_id})"

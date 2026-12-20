@@ -22,7 +22,7 @@ from debug_toolbar.toolbar import debug_toolbar_urls
 
 from rest_framework.routers import DefaultRouter
 from app import settings
-from generator_ts.api import ProjectsViewSet, ProjectStageViewSet, StageTaskViewSet, ProfileViewSet, UserViewSet, \
+from generator_ts.api import ProjectsViewSet, ProjectStageViewSet, StageTaskViewSet, ProfileViewSet, TechnicalSpecificationViewSet, UserViewSet, \
     StagePictureViewSet
 
 router = DefaultRouter()
@@ -32,6 +32,7 @@ router.register('stage-pictures', StagePictureViewSet, basename='stage-pictures'
 router.register('tasks', StageTaskViewSet, basename='tasks')
 router.register('profile', ProfileViewSet, basename='profile')
 router.register('users', UserViewSet, basename='users')
+router.register("ts-history", TechnicalSpecificationViewSet, basename="ts-history")
  
 urlpatterns = [
     path('admin/', admin.site.urls),

@@ -1,7 +1,7 @@
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
-from generator_ts.models import Project, ProjectStage, StageTask, StagePicture
+from generator_ts.models import Project, ProjectStage, StageTask, StagePicture, TechnicalSpecification
 
 
 class ProjectsSerializer(serializers.ModelSerializer):
@@ -72,4 +72,26 @@ class GenerateTSSerializer(serializers.Serializer):
             raise serializers.ValidationError(f"Stages not in project: {sorted(missing)}")
         return value
 
+
+class TechnicalSpecificationSerializer(serializers.ModelSerializer):
+    executor_name = serializers.CharField(source="executor.profile.short_fio", read_only=True)
+    stage_numbers = serializers.SerializerMethodField()
+
+    class Meta:
+        model = TechnicalSpecification
+        fields = [
+            "id",
+            "project",
+            "executor",
+            "executor_name",
+            "stage_numbers",
+            "contract_number",
+            "customer_position",
+            "manager_position",
+            "file",
+            "created_at",
+        ]
+
+    def get_stage_numbers(self, obj):
+        return list(obj.stages.values_list("stage_number", flat=True))
 
