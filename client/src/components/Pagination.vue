@@ -1,9 +1,9 @@
 <script setup>
-import { computed } from "vue";
+import {computed} from "vue";
 
 const props = defineProps({
-  page: { type: Number, required: true },
-  totalPages: { type: Number, required: true },
+  page: {type: Number, required: true},
+  totalPages: {type: Number, required: true},
 });
 
 const emit = defineEmits(["update:page"]);
@@ -11,10 +11,10 @@ const emit = defineEmits(["update:page"]);
 const items = computed(() => {
   const result = [];
   const current = props.page;
-  
+
   for (let n = 1; n <= props.totalPages; n++) {
     if (Math.abs(n - current) <= 2) {
-        result.push({ type: "page", n, key: n });
+      result.push({type: "page", n, key: n});
     }
   }
   return result;
@@ -33,7 +33,7 @@ function onPageClick(n) {
         <button class="page-link" @click="onPageClick(page - 1)">Назад</button>
       </li>
 
-      <li v-for="item in items" :key="item.key" 
+      <li v-for="item in items" :key="item.key"
           class="page-item" :class="{ active: item.n === page }">
         <button class="page-link" @click="onPageClick(item.n)">{{ item.n }}</button>
       </li>

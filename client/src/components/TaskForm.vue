@@ -1,24 +1,24 @@
 <script setup>
-import { ref, watch } from "vue";
+import {ref, watch} from "vue";
 
 const props = defineProps({
-  initial: { type: Object, default: () => ({}) },
-  users: { type: Array, default: () => [] },
-  submitLabel: { type: String, default: "Сохранить" },
+  initial: {type: Object, default: () => ({})},
+  users: {type: Array, default: () => []},
+  submitLabel: {type: String, default: "Сохранить"},
 });
 const emit = defineEmits(["submit", "cancel"]);
 
-const form = ref({ ...props.initial });
+const form = ref({...props.initial});
 
 watch(
-  () => props.initial,
-  (value) => {
-    form.value = { ...value };
-  }
+    () => props.initial,
+    (value) => {
+      form.value = {...value};
+    }
 );
 
 function onSubmit() {
-  emit("submit", { ...form.value });
+  emit("submit", {...form.value});
 }
 </script>
 
@@ -28,12 +28,12 @@ function onSubmit() {
       <div class="col-md-3">
         <div class="form-floating">
           <input
-            v-model.number="form.task_number"
-            type="number"
-            min="1"
-            class="form-control"
-            placeholder="Номер задачи"
-            required
+              v-model.number="form.task_number"
+              type="number"
+              min="1"
+              class="form-control"
+              placeholder="Номер задачи"
+              required
           />
           <label>Номер задачи</label>
         </div>
@@ -54,13 +54,13 @@ function onSubmit() {
       <div class="col-md-4">
         <div class="form-floating">
           <input
-            v-model="form.cost"
-            type="number"
-            step="0.01"
-            min="0"
-            class="form-control"
-            placeholder="Стоимость"
-            required
+              v-model="form.cost"
+              type="number"
+              step="0.01"
+              min="0"
+              class="form-control"
+              placeholder="Стоимость"
+              required
           />
           <label>Стоимость (₽)</label>
         </div>
@@ -69,11 +69,11 @@ function onSubmit() {
 
     <div class="form-floating mb-4">
       <textarea
-        v-model="form.description"
-        class="form-control"
-        placeholder="Содержание задачи"
-        style="height: 200px"
-        required
+          v-model="form.description"
+          class="form-control"
+          placeholder="Содержание задачи"
+          style="height: 200px"
+          required
       ></textarea>
       <label>Содержание задачи</label>
     </div>

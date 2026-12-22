@@ -10,8 +10,8 @@ const router = useRouter();
 
 
 const {
-    isAuthenticated,
-    userName
+  isAuthenticated,
+  userName
 } = storeToRefs(profileStore);
 
 
@@ -23,17 +23,17 @@ async function onLoginClick() {
   try {
     await profileStore.login(username.value, password.value)
     toast.success('Вы успешно вошли в систему!', {
-            autoClose: 2000,
-            position: 'top-center'
+      autoClose: 2000,
+      position: 'top-center'
     });
 
     router.push('/')
   } catch (error) {
     console.error('Ошибка авторизации:', error)
     toast.error('Неверный логин или пароль!', {
-            autoClose: 3000,
-            position: 'top-center',
-            theme: 'colored'
+      autoClose: 3000,
+      position: 'top-center',
+      theme: 'colored'
     });
   }
 }
@@ -51,7 +51,7 @@ async function onLoginClick() {
         <label for="exampleInputPassword1" class="form-label">Пароль</label>
         <input v-model="password" required type="password" class="form-control">
       </div>
-    <button type="submit" class="btn btn-primary">Вход</button>
+      <button type="submit" class="btn btn-primary">Вход</button>
     </form>
   </div>
 </template>

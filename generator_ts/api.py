@@ -18,7 +18,8 @@ from rest_framework.permissions import AllowAny
 from generator_ts.filters import ProjectFilter
 from generator_ts.pagination import DefaultPagination
 from generator_ts.models import *
-from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer, TechnicalSpecificationSerializer, UserSerializer, \
+from generator_ts.serializers import ProjectsSerializer, ProjectStageSerializer, StageTaskSerializer, \
+    TechnicalSpecificationSerializer, UserSerializer, \
     StagePictureSerializer, GenerateTSSerializer
 from generator_ts.services.generator_technical_specification import generate_ts
 from generator_ts.permissions import TotpRequired
@@ -55,13 +56,13 @@ class ProjectsViewSet(
         query = Q()
 
         if Role.Choices.MANAGER in user_roles:
-           query |= Q(manager=user)
+            query |= Q(manager=user)
 
         if Role.Choices.CUSTOMER in user_roles:
-           query |= Q(customer=user)
+            query |= Q(customer=user)
 
         if Role.Choices.EXECUTOR in user_roles:
-           query |= Q(projectstage__stagetask__executor=user)
+            query |= Q(projectstage__stagetask__executor=user)
 
         return qs.filter(query).distinct()
 
@@ -105,8 +106,8 @@ class ProjectsViewSet(
                  "stage_number": s.stage_number,
                  "title": s.title,
                  }
-            for s in qs
-        ]
+                for s in qs
+                ]
         return Response(data)
 
     @action(detail=False, url_path='executors', methods=['GET'])
@@ -161,6 +162,7 @@ class ProjectsViewSet(
 
         return Response(TechnicalSpecificationSerializer(ts_doc, context={"request": request}).data)
 
+
 class TechnicalSpecificationViewSet(
     mixins.ListModelMixin,
     mixins.DestroyModelMixin,
@@ -175,6 +177,7 @@ class TechnicalSpecificationViewSet(
     serializer_class = TechnicalSpecificationSerializer
     permission_classes = [TotpRequired]
     filterset_fields = {"project": ["exact"]}
+
 
 class ProjectStageViewSet(
     mixins.ListModelMixin,
@@ -233,6 +236,7 @@ class ProjectStageViewSet(
         )
         return Response({'next_number': (max_num or 0) + 1})
 
+
 class StagePictureViewSet(
     mixins.CreateModelMixin,
     mixins.DestroyModelMixin,
@@ -241,6 +245,7 @@ class StagePictureViewSet(
     queryset = StagePicture.objects.all()
     serializer_class = StagePictureSerializer
     permission_classes = [TotpRequired]
+
 
 class StageTaskViewSet(
     mixins.ListModelMixin,
@@ -313,15 +318,16 @@ class StageTaskViewSet(
         )
         return Response({'next_number': (max_num or 0) + 1})
 
+
 class UserViewSet(ReadOnlyModelViewSet):
     queryset = (
         User.objects.select_related("profile").all()
     )
     serializer_class = UserSerializer
 
+
 class ProfileViewSet(GenericViewSet):
     queryset = User.objects.all()
-
 
     @action(detail=False, url_path="refresh-totp", methods=['POST'])
     def refresh_totp(self, request, *args, **kwargs):
@@ -363,7 +369,7 @@ class ProfileViewSet(GenericViewSet):
 
     @action(detail=False, url_path='me', methods=['GET'], permission_classes=[AllowAny])
     def get_me(self, request, *args, **kwargs):
-        data : dict[str, Any] = {
+        data: dict[str, Any] = {
             'is_authenticated': self.request.user.is_authenticated
         }
 
@@ -403,5 +409,3 @@ class ProfileViewSet(GenericViewSet):
         return Response({
             'success': success
         }, status=status_code)
-
-    

@@ -1,12 +1,12 @@
 <script setup>
 import axios from "axios";
-import { computed, onMounted, ref, watch } from "vue";
-import { Modal } from "bootstrap";
+import {computed, onMounted, ref, watch} from "vue";
+import {Modal} from "bootstrap";
 
-import { usePaginatedList } from "@/composables/usePaginatedList.js";
+import {usePaginatedList} from "@/composables/usePaginatedList.js";
 import Pagination from "@/components/Pagination.vue";
 import ProjectForm from "@/components/ProjectForm.vue";
-import { PAGE_SIZE_PROJECTS } from "@/constants.js";
+import {PAGE_SIZE_PROJECTS} from "@/constants.js";
 import {useTableFilters} from "@/composables/useTableFilters.js";
 
 const users = ref([]);
@@ -19,7 +19,7 @@ const usersMap = computed(() => new Map(users.value.map((u) => [u.id, u.full_nam
 const userName = (id) => usersMap.value.get(id) ?? "—";
 const formatDate = (val) => (val ? new Date(val).toLocaleDateString("ru-RU") : "—");
 const formatCost = (val) =>
-  val != null ? `${Number(val).toLocaleString("ru-RU", { minimumFractionDigits: 2 })} ₽` : "0,00 ₽";
+    val != null ? `${Number(val).toLocaleString("ru-RU", {minimumFractionDigits: 2})} ₽` : "0,00 ₽";
 
 const {
   items: projects,
@@ -34,7 +34,7 @@ const {
 });
 
 async function fetchStats() {
-  const { data } = await axios.get("/api/projects/stats/", {
+  const {data} = await axios.get("/api/projects/stats/", {
     params: cleanParams(),
   });
   stats.value = data;
@@ -42,14 +42,14 @@ async function fetchStats() {
 
 const reload = () => Promise.all([fetchProjects(), fetchStats()]);
 
-const { filters, cleanParams, resetFilters } = useTableFilters(
-  () => ({
-    title__icontains: "",
-    dbeg__gte: "",
-    dend__lte: "",
-    person: "",
-  }),
-  { page, fetchList: reload}
+const {filters, cleanParams, resetFilters} = useTableFilters(
+    () => ({
+      title__icontains: "",
+      dbeg__gte: "",
+      dend__lte: "",
+      person: "",
+    }),
+    {page, fetchList: reload}
 );
 
 async function onProjectAdd(data) {
@@ -115,94 +115,94 @@ onMounted(async () => {
       <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
           <thead class="table-light">
-            <tr>
-              <th>Название</th>
-              <th class="text-nowrap" style="width: 290px">Срок</th>
-              <th style="width: 200px">Менеджер</th>
-              <th style="width: 200px">Заказчик</th>
-              <th style="width: 90px"></th>
-            </tr>
-            <tr>
-              <th>
-                <input
+          <tr>
+            <th>Название</th>
+            <th class="text-nowrap" style="width: 290px">Срок</th>
+            <th style="width: 200px">Менеджер</th>
+            <th style="width: 200px">Заказчик</th>
+            <th style="width: 90px"></th>
+          </tr>
+          <tr>
+            <th>
+              <input
                   v-model.trim="filters.title__icontains"
                   type="text"
                   class="form-control form-control-sm"
                   placeholder="Поиск по названию..."
-                />
-              </th>
-              <th>
-                <div class="d-flex gap-1">
-                  <input
+              />
+            </th>
+            <th>
+              <div class="d-flex gap-1">
+                <input
                     v-model="filters.dbeg__gte"
                     type="date"
                     class="form-control form-control-sm"
                     title="Дата начала от"
-                  />
-                  <input
+                />
+                <input
                     v-model="filters.dend__lte"
                     type="date"
                     class="form-control form-control-sm"
                     title="Дата окончания до"
-                  />
-                </div>
-              </th>
-              <th colspan="2">
-                <input
+                />
+              </div>
+            </th>
+            <th colspan="2">
+              <input
                   v-model.trim="filters.person"
                   type="text"
                   class="form-control form-control-sm"
                   placeholder="Менеджер, заказчик или исполнитель..."
-                />
-              </th>
-              <th class="text-end">
-                <button
+              />
+            </th>
+            <th class="text-end">
+              <button
                   type="button"
                   class="btn btn-sm btn-outline-secondary"
                   @click="resetFilters"
-                >
-                  Сброс
-                </button>
-              </th>
-            </tr>
+              >
+                Сброс
+              </button>
+            </th>
+          </tr>
           </thead>
           <tbody class="opacity-100">
-            <tr
+          <tr
               v-for="item in projects"
               :key="item.id"
               class="project-row position-relative"
-            >
-              <td class="fw-semibold">
-                <router-link
+          >
+            <td class="fw-semibold">
+              <router-link
                   :to="`/projects/${item.id}`"
                   class="stretched-link text-decoration-none text-reset"
-                >
-                  {{ item.title }}
-                </router-link>
-              </td>
-              <td class="text-nowrap">
-                {{ formatDate(item.dbeg) }} – {{ formatDate(item.dend) }}
-              </td>
-              <td>{{ userName(item.manager) }}</td>
-              <td>{{ userName(item.customer) }}</td>
-              <td class="text-end">
-                <button class="btn btn-sm btn-outline-danger" @click.stop="onProjectRemove(item)">
-                  Удалить
-                </button>
-              </td>
-            </tr>
-            <tr v-if="!projects.length">
-              <td colspan="5" class="text-center text-body-secondary py-5">
-                Проектов не найдено.
-              </td>
-            </tr>
+              >
+                {{ item.title }}
+              </router-link>
+            </td>
+            <td class="text-nowrap">
+              {{ formatDate(item.dbeg) }} – {{ formatDate(item.dend) }}
+            </td>
+            <td>{{ userName(item.manager) }}</td>
+            <td>{{ userName(item.customer) }}</td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-danger" @click.stop="onProjectRemove(item)">
+                Удалить
+              </button>
+            </td>
+          </tr>
+          <tr v-if="!projects.length">
+            <td colspan="5" class="text-center text-body-secondary py-5">
+              Проектов не найдено.
+            </td>
+          </tr>
           </tbody>
         </table>
       </div>
     </div>
 
     <div class="mt-3">
-      <Pagination v-model:page="page" :total-pages="totalPages" />
+      <Pagination v-model:page="page" :total-pages="totalPages"/>
     </div>
   </div>
 
@@ -215,10 +215,10 @@ onMounted(async () => {
         </div>
         <div class="modal-body">
           <ProjectForm
-            :users="users"
-            submit-label="Добавить проект"
-            @submit="onProjectAdd"
-            @cancel="addModal.hide()"
+              :users="users"
+              submit-label="Добавить проект"
+              @submit="onProjectAdd"
+              @cancel="addModal.hide()"
           />
         </div>
       </div>
@@ -227,5 +227,7 @@ onMounted(async () => {
 </template>
 
 <style scoped>
-.project-row { cursor: pointer; }
+.project-row {
+  cursor: pointer;
+}
 </style>

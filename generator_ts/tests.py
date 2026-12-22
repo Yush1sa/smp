@@ -22,7 +22,6 @@ class ProjectViewSetTestCase(TestCase):
         )
 
     def test_get_list(self):
-
         project = baker.make('generator_ts.project')
 
         r = self.client.get('/api/projects/')
@@ -34,30 +33,30 @@ class ProjectViewSetTestCase(TestCase):
         assert project.dend.isoformat() == data[0]['dend']
 
     def test_create_project(self):
-            r = self.client.post('/api/projects/', data={
-                "title": "Test project",
-                "dbeg": "2026-10-07",
-                "dend": "2026-10-08",
-                "structure_code": 123,
-                "kosgu": 456,
-                "kps": 789,
-                "summ_application": 1000,
-                "funding_article": "article",
-                "reflect_method": "method",
-                "manager": self.manager.id,
-                "customer": self.customer.id,
-            })
+        r = self.client.post('/api/projects/', data={
+            "title": "Test project",
+            "dbeg": "2026-10-07",
+            "dend": "2026-10-08",
+            "structure_code": 123,
+            "kosgu": 456,
+            "kps": 789,
+            "summ_application": 1000,
+            "funding_article": "article",
+            "reflect_method": "method",
+            "manager": self.manager.id,
+            "customer": self.customer.id,
+        })
 
-            new_project_id = r.json()['id']
+        new_project_id = r.json()['id']
 
-            projects = Project.objects.all()
-            assert len(projects) == 1
+        projects = Project.objects.all()
+        assert len(projects) == 1
 
-            new_project = Project.objects.filter(pk=new_project_id).first()
-            assert new_project.title == "Test project"
-            assert new_project.dbeg.isoformat() == "2026-10-07"
-            assert new_project.dend.isoformat() == "2026-10-08"
-            assert new_project.customer == self.customer
+        new_project = Project.objects.filter(pk=new_project_id).first()
+        assert new_project.title == "Test project"
+        assert new_project.dbeg.isoformat() == "2026-10-07"
+        assert new_project.dend.isoformat() == "2026-10-08"
+        assert new_project.customer == self.customer
 
     def test_delete_project(self):
         projects = baker.make('generator_ts.project', 10)
@@ -68,7 +67,7 @@ class ProjectViewSetTestCase(TestCase):
         project_id_to_delete = projects[3].id
         self.client.delete(f'/api/projects/{project_id_to_delete}/')
 
-        r=self.client.get('/api/projects/')
+        r = self.client.get('/api/projects/')
         data = r.json()
         assert len(data) == 9
 
@@ -100,7 +99,6 @@ class ProjectViewSetTestCase(TestCase):
 class ProjectStageViewSetTestCase(TestCase):
     def setUp(self):
         self.client = APIClient()
-
 
     def test_get_list(self):
         project = baker.make('generator_ts.project')
@@ -165,7 +163,7 @@ class ProjectStageViewSetTestCase(TestCase):
         print(data)
         assert data['title'] == stage.title
 
-        r = self.client.patch(f'/api/stages/{stage.id}/',{
+        r = self.client.patch(f'/api/stages/{stage.id}/', {
             'title': 'New title'
         })
 
@@ -177,6 +175,7 @@ class ProjectStageViewSetTestCase(TestCase):
 
         stage.refresh_from_db()
         assert stage.title == "New title"
+
 
 class StageTaskViewSetTestCase(TestCase):
     def setUp(self):

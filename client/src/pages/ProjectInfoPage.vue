@@ -1,10 +1,10 @@
 <script setup>
 import axios from "axios";
-import { computed, onMounted, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
-import { Modal } from "bootstrap";
-import { toast } from "vue3-toastify";
-import { errorText } from "@/utils/errors.js";
+import {computed, onMounted, ref} from "vue";
+import {useRoute, useRouter} from "vue-router";
+import {Modal} from "bootstrap";
+import {toast} from "vue3-toastify";
+import {errorText} from "@/utils/errors.js";
 
 import ProjectForm from "@/components/ProjectForm.vue";
 import ProjectStages from "@/components/ProjectStages.vue";
@@ -25,7 +25,7 @@ const userName = (id) => usersMap.value.get(id) ?? "—";
 const formatDate = (val) => val ? new Date(val).toLocaleDateString("ru-RU") : "—";
 
 async function fetchProject() {
-  const { data } = await axios.get(`/api/projects/${projectId.value}/`);
+  const {data} = await axios.get(`/api/projects/${projectId.value}/`);
   project.value = data;
 }
 
@@ -36,16 +36,16 @@ async function fetchUsers() {
 
 async function onProjectUpdate(formData) {
   try {
-    const { data } = await axios.patch(`/api/projects/${projectId.value}/`, formData, {
+    const {data} = await axios.patch(`/api/projects/${projectId.value}/`, formData, {
       headers: {
         "Content-Type": "multipart/form-data",
       },
     });
     project.value = data;
     isEditing.value = false;
-    toast.success("Изменения сохранены", { autoClose: 2000, position: "top-center" });
+    toast.success("Изменения сохранены", {autoClose: 2000, position: "top-center"});
   } catch (error) {
-    toast.error(errorText(error), { autoClose: 2000, position: "top-center" });
+    toast.error(errorText(error), {autoClose: 2000, position: "top-center"});
   }
 }
 
@@ -54,10 +54,10 @@ async function onProjectRemove() {
 
   try {
     await axios.delete(`/api/projects/${projectId.value}/`);
-    toast.success("Проект удалён", { autoClose: 2000, position: "top-center" });
+    toast.success("Проект удалён", {autoClose: 2000, position: "top-center"});
     router.push("/projects");
   } catch (error) {
-    toast.error(errorText(error), { autoClose: 2000, position: "top-center" });
+    toast.error(errorText(error), {autoClose: 2000, position: "top-center"});
   }
 }
 
@@ -98,27 +98,27 @@ onMounted(async () => {
 
       <div class="card-body">
         <ProjectForm
-          v-if="isEditing"
-          :initial="project"
-          :users="users"
-          submit-label="Сохранить изменения"
-          @submit="onProjectUpdate"
-          @cancel="isEditing = false"
+            v-if="isEditing"
+            :initial="project"
+            :users="users"
+            submit-label="Сохранить изменения"
+            @submit="onProjectUpdate"
+            @cancel="isEditing = false"
         />
 
         <div v-else class="row g-3">
           <div class="col-md-4 d-flex align-items-center justify-content-center">
             <img
-              v-if="project.picture"
-              :src="project.picture"
-              class="rounded border object-fit-contain bg-light"
-              style="max-height: 170px; max-width: 100%; cursor: zoom-in"
-              @click="imageModal.show()"
+                v-if="project.picture"
+                :src="project.picture"
+                class="rounded border object-fit-contain bg-light"
+                style="max-height: 170px; max-width: 100%; cursor: zoom-in"
+                @click="imageModal.show()"
             />
             <div
-              v-else
-              class="w-100 rounded border bg-light d-flex align-items-center justify-content-center text-body-secondary small"
-              style="height: 170px"
+                v-else
+                class="w-100 rounded border bg-light d-flex align-items-center justify-content-center text-body-secondary small"
+                style="height: 170px"
             >
               Нет изображения
             </div>
@@ -143,7 +143,7 @@ onMounted(async () => {
             </div>
           </div>
 
-          <hr class="my-2 text-body-tertiary" />
+          <hr class="my-2 text-body-tertiary"/>
 
           <div class="col-6 col-md-3">
             <div class="text-body-secondary small">Код структуры</div>
@@ -178,7 +178,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <ProjectStages v-if="project" :project-id="project.id" />
+    <ProjectStages v-if="project" :project-id="project.id"/>
 
     <div ref="imageModalEl" class="modal fade" tabindex="-1">
       <div class="modal-dialog modal-lg modal-dialog-centered">
@@ -189,10 +189,10 @@ onMounted(async () => {
           </div>
           <div class="modal-body text-center">
             <img
-              v-if="project?.picture"
-              :src="project.picture"
-              class="w-100 object-fit-contain"
-              style="height: 65vh"
+                v-if="project?.picture"
+                :src="project.picture"
+                class="w-100 object-fit-contain"
+                style="height: 65vh"
             />
           </div>
         </div>

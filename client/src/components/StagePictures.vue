@@ -1,11 +1,11 @@
 <script setup>
 import axios from "axios";
-import { computed, onMounted, ref } from "vue";
-import { Modal } from "bootstrap";
+import {computed, onMounted, ref} from "vue";
+import {Modal} from "bootstrap";
 
 const props = defineProps({
-  stageId: { type: [String, Number], required: true },
-  pictures: { type: Array, default: () => [] },
+  stageId: {type: [String, Number], required: true},
+  pictures: {type: Array, default: () => []},
 });
 
 const emit = defineEmits(["updated"]);
@@ -57,7 +57,7 @@ onMounted(() => {
   albumModal = new Modal(albumModalEl.value);
 });
 
-defineExpose({ openAlbum });
+defineExpose({openAlbum});
 </script>
 
 <template>
@@ -65,7 +65,7 @@ defineExpose({ openAlbum });
     <div class="card-header d-flex justify-content-between align-items-center">
       <h3 class="h6 mb-0">Альбом этапа ({{ pictures.length }})</h3>
 
-      <input ref="fileInput" type="file" multiple accept="image/*" hidden @change="onFilesSelected" />
+      <input ref="fileInput" type="file" multiple accept="image/*" hidden @change="onFilesSelected"/>
       <button class="btn btn-primary btn-sm" @click="fileInput.click()">
         Добавить фото
       </button>
@@ -75,14 +75,14 @@ defineExpose({ openAlbum });
       <div v-if="pictures.length" class="row g-3">
         <div v-for="(pic, index) in pictures" :key="pic.id" class="col-6 col-md-3 position-relative">
           <img
-            :src="pic.image"
-            class="w-100 rounded object-fit-cover"
-            style="height: 160px; cursor: pointer"
-            @click="openAlbum(index)"
+              :src="pic.image"
+              class="w-100 rounded object-fit-cover"
+              style="height: 160px; cursor: pointer"
+              @click="openAlbum(index)"
           />
           <button
-            class="btn btn-danger btn-sm position-absolute top-0 end-0 me-3 mt-1"
-            @click="onRemove(pic.id)"
+              class="btn btn-danger btn-sm position-absolute top-0 end-0 me-3 mt-1"
+              @click="onRemove(pic.id)"
           >
             ✕
           </button>
@@ -101,7 +101,8 @@ defineExpose({ openAlbum });
           </div>
 
           <div class="modal-body text-center">
-            <img v-if="currentPicture" :src="currentPicture.image" class="w-100 object-fit-contain" style="height: 65vh" />
+            <img v-if="currentPicture" :src="currentPicture.image" class="w-100 object-fit-contain"
+                 style="height: 65vh"/>
           </div>
 
           <div v-if="pictures.length > 1" class="modal-footer justify-content-between">

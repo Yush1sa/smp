@@ -5,7 +5,6 @@ from generator_ts.models import Project, ProjectStage, StageTask, StagePicture, 
 
 
 class ProjectsSerializer(serializers.ModelSerializer):
-
     class Meta:
         model = Project
         fields = '__all__'
@@ -94,4 +93,3 @@ class TechnicalSpecificationSerializer(serializers.ModelSerializer):
 
     def get_stage_numbers(self, obj):
         return list(obj.stages.values_list("stage_number", flat=True))
-

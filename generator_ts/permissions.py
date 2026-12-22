@@ -2,8 +2,10 @@ import time
 
 from rest_framework.permissions import BasePermission
 
+
 class TotpRequired(BasePermission):
-    message  = "Вы двойную авторизацию не прошли"
+    message = "Вы двойную авторизацию не прошли"
+
     def has_permission(self, request, view):
         totp_activated = request.session.get("totp_activated", False)
         totp_timeout = request.session.get("totp_timeout", 0)

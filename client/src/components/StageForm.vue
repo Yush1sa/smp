@@ -1,23 +1,23 @@
 <script setup>
-import { ref, watch} from "vue";
+import {ref, watch} from "vue";
 
 const props = defineProps({
-  initial: { type: Object, default: () => ({}) },
-  submitLabel: { type: String, default: "Сохранить" },
+  initial: {type: Object, default: () => ({})},
+  submitLabel: {type: String, default: "Сохранить"},
 });
 const emit = defineEmits(["submit", "cancel"]);
 
-const form = ref({ ...props.initial });
+const form = ref({...props.initial});
 
 watch(
-  () => props.initial,
-  (value) => {
-    form.value = { ...value };
-  }
+    () => props.initial,
+    (value) => {
+      form.value = {...value};
+    }
 );
 
 function onSubmit() {
-  emit("submit", { ...form.value });
+  emit("submit", {...form.value});
 }
 </script>
 
@@ -27,12 +27,12 @@ function onSubmit() {
       <div class="col-md-3">
         <div class="form-floating">
           <input
-            v-model.number="form.stage_number"
-            type="number"
-            min="1"
-            class="form-control"
-            placeholder="Номер этапа"
-            required
+              v-model.number="form.stage_number"
+              type="number"
+              min="1"
+              class="form-control"
+              placeholder="Номер этапа"
+              required
           />
           <label>Номер этапа</label>
         </div>
@@ -40,11 +40,11 @@ function onSubmit() {
       <div class="col-md-9">
         <div class="form-floating">
           <input
-            v-model="form.title"
-            type="text"
-            class="form-control"
-            placeholder="Название этапа"
-            required
+              v-model="form.title"
+              type="text"
+              class="form-control"
+              placeholder="Название этапа"
+              required
           />
           <label>Название этапа</label>
         </div>
@@ -55,10 +55,10 @@ function onSubmit() {
       <div class="col-md-6">
         <div class="form-floating">
           <input
-            v-model="form.executor_deadline"
-            type="date"
-            class="form-control"
-            required
+              v-model="form.executor_deadline"
+              type="date"
+              class="form-control"
+              required
           />
           <label>Срок выполнения этапа</label>
         </div>
@@ -66,10 +66,10 @@ function onSubmit() {
       <div class="col-md-6">
         <div class="form-floating">
           <input
-            v-model="form.customer_deadline"
-            type="date"
-            class="form-control"
-            required
+              v-model="form.customer_deadline"
+              type="date"
+              class="form-control"
+              required
           />
           <label>Срок приёмки результата</label>
         </div>
@@ -78,22 +78,22 @@ function onSubmit() {
 
     <div class="form-floating mb-3">
       <textarea
-        v-model="form.result"
-        class="form-control"
-        placeholder="Результат этапа"
-        style="height: 90px"
-        required
+          v-model="form.result"
+          class="form-control"
+          placeholder="Результат этапа"
+          style="height: 90px"
+          required
       ></textarea>
       <label>Результат этапа</label>
     </div>
 
     <div class="form-floating mb-4">
       <textarea
-        v-model="form.material_result"
-        class="form-control"
-        placeholder="Материальные носители этапа"
-        style="height: 90px"
-        required
+          v-model="form.material_result"
+          class="form-control"
+          placeholder="Материальные носители этапа"
+          style="height: 90px"
+          required
       ></textarea>
       <label>Материальные носители этапа</label>
     </div>

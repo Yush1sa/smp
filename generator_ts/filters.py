@@ -2,6 +2,7 @@ import django_filters
 from django.db.models import Q
 from generator_ts.models import Project
 
+
 class ProjectFilter(django_filters.FilterSet):
     person = django_filters.CharFilter(method="filter_person")
 

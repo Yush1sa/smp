@@ -20,7 +20,7 @@ class Role(models.Model):
 
 class Profile(models.Model):
     user = models.OneToOneField("auth.User", on_delete=models.CASCADE, null=True, blank=True)
-    fio = models.CharField("ФИО", max_length=255,blank=True, default="")
+    fio = models.CharField("ФИО", max_length=255, blank=True, default="")
     roles = models.ManyToManyField(Role, blank=True, verbose_name="Роли")
     totp_key = models.TextField("TOTP ключа", null=True, blank=True)
 
@@ -37,9 +37,9 @@ class Profile(models.Model):
         initials = "".join(f"{p[0]}." for p in parts[1:3])
         return f"{initials} {parts[0]}"
 
-
     def __str__(self):
         return self.short_fio or f"Profile {self.id}"
+
 
 @receiver(post_save, sender=User)
 def on_user_create(sender, instance, created, *args, **kwargs):
@@ -69,7 +69,8 @@ class Project(models.Model):
 
     def __str__(self):
         return self.title
-    
+
+
 @receiver(post_save, sender=Project)
 def assign_project_roles(sender, instance, *args, **kwargs):
     if instance.manager:
@@ -111,6 +112,7 @@ class StageTask(models.Model):
     executor = models.ForeignKey("auth.User", on_delete=models.CASCADE, null=True, blank=True)
     cost = models.DecimalField(max_digits=15, decimal_places=2)
     description = models.TextField("Содержание задачи")
+
     class Meta:
         constraints = [
             models.UniqueConstraint(
@@ -118,6 +120,7 @@ class StageTask(models.Model):
                 name="unique_task_number",
             )
         ]
+
 
 @receiver(post_save, sender=StageTask)
 def assign_project_roles(sender, instance, *args, **kwargs):
@@ -170,6 +173,7 @@ class TechnicalSpecification(models.Model):
 
     def __str__(self):
         return f"ТЗ #{self.id} (Проект {self.project_id})"
+
 
 @receiver(post_delete, sender=TechnicalSpecification)
 def delete_ts_file(sender, instance, *args, **kwargs):

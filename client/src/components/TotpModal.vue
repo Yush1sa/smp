@@ -1,8 +1,8 @@
 <script setup>
 import axios from "axios";
 import QRCode from "qrcode";
-import { onMounted, ref } from "vue";
-import { Modal } from "bootstrap";
+import {onMounted, ref} from "vue";
+import {Modal} from "bootstrap";
 import {cancelTotp, confirmTotp} from "@/utils/totpWaiter.js";
 
 const emit = defineEmits(["verified"]);
@@ -23,15 +23,15 @@ function open(tab = "verify") {
 }
 
 async function generateQr() {
-  const { data } = await axios.post("/api/profile/refresh-totp/");
-  qrDataUrl.value = await QRCode.toDataURL(data.url, { width: 220, margin: 1 });
+  const {data} = await axios.post("/api/profile/refresh-totp/");
+  qrDataUrl.value = await QRCode.toDataURL(data.url, {width: 220, margin: 1});
   hint.value = "";
 }
 
 async function submitCode() {
   hint.value = "";
   try {
-    const { data } = await axios.post("/api/profile/validate-totp/", {
+    const {data} = await axios.post("/api/profile/validate-totp/", {
       key: code.value.trim(),
     });
 
@@ -56,7 +56,7 @@ onMounted(() => {
   modalEl.value.addEventListener("hidden.bs.modal", cancelTotp);
 });
 
-defineExpose({ open });
+defineExpose({open});
 </script>
 
 <template>
@@ -72,20 +72,20 @@ defineExpose({ open });
           <ul class="nav nav-tabs border-bottom-0">
             <li class="nav-item">
               <button
-                type="button"
-                class="nav-link"
-                :class="{ active: activeTab === 'verify' }"
-                @click="activeTab = 'verify'; hint = ''"
+                  type="button"
+                  class="nav-link"
+                  :class="{ active: activeTab === 'verify' }"
+                  @click="activeTab = 'verify'; hint = ''"
               >
                 Ввод кода
               </button>
             </li>
             <li class="nav-item">
               <button
-                type="button"
-                class="nav-link"
-                :class="{ active: activeTab === 'setup' }"
-                @click="activeTab = 'setup'; hint = ''"
+                  type="button"
+                  class="nav-link"
+                  :class="{ active: activeTab === 'setup' }"
+                  @click="activeTab = 'setup'; hint = ''"
               >
                 Настройка 2FA
               </button>
@@ -102,13 +102,13 @@ defineExpose({ open });
             </p>
             <div class="input-group">
               <input
-                v-model="code"
-                type="text"
-                inputmode="numeric"
-                maxlength="6"
-                class="form-control form-control-lg text-center font-monospace shadow-none"
-                placeholder="000000"
-                required
+                  v-model="code"
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="6"
+                  class="form-control form-control-lg text-center font-monospace shadow-none"
+                  placeholder="000000"
+                  required
               />
               <button type="submit" class="btn btn-primary" :disabled="code.length < 6">
                 Подтвердить
@@ -124,7 +124,7 @@ defineExpose({ open });
               Сгенерировать QR-код
             </button>
             <div v-if="qrDataUrl">
-              <img :src="qrDataUrl" alt="QR-код TOTP" class="border rounded p-2 bg-white" />
+              <img :src="qrDataUrl" alt="QR-код TOTP" class="border rounded p-2 bg-white"/>
             </div>
           </div>
         </div>

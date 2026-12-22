@@ -7,8 +7,10 @@ from generator_ts.models import Project, ProjectStage, StageTask
 from io import BytesIO
 from docxtpl import DocxTemplate, Listing
 
+
 def _fmt_date(d):
     return d.strftime("%d.%m.%Y") if d else "—"
+
 
 def generate_ts(project: Project,
                 executor_id: int,
@@ -17,7 +19,6 @@ def generate_ts(project: Project,
                 customer_position: str = "",
                 manager_position: str = ""
                 ) -> BytesIO:
-
     executor = User.objects.get(id=executor_id)
 
     stages_data = []
@@ -42,7 +43,7 @@ def generate_ts(project: Project,
             "cust_deadline": _fmt_date(stage.customer_deadline),
             "cost": cost_str,
             "result": stage.result,
-            "material_result": stage.material_result ,
+            "material_result": stage.material_result,
             "tasks_text": Listing(tasks_str),
         }
         )
@@ -57,7 +58,7 @@ def generate_ts(project: Project,
         "customer_name": project.customer.profile.short_fio,
         "executor_name": executor.profile.short_fio
     }
-    
+
     template = settings.BASE_DIR / "templates" / "docx" / "ts_template.docx"
     doc = DocxTemplate(template)
     doc.render(context)
@@ -66,4 +67,3 @@ def generate_ts(project: Project,
     doc.save(buffer)
     buffer.seek(0)
     return buffer
-

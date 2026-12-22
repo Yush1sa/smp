@@ -1,12 +1,12 @@
 <script setup>
-import { onMounted, onUnmounted, ref} from "vue";
-import { storeToRefs } from "pinia";
+import {onMounted, onUnmounted, ref} from "vue";
+import {storeToRefs} from "pinia";
 import useProfileStore from "@/stores/profileStore.js";
 import TotpModal from "@/components/TotpModal.vue";
 import {useRouter} from "vue-router";
 
 const profileStore = useProfileStore();
-const { isAuthenticated, userName , isTotpActive} = storeToRefs(profileStore);
+const {isAuthenticated, userName, isTotpActive} = storeToRefs(profileStore);
 
 const router = useRouter();
 const totpModal = ref(null);
@@ -35,13 +35,13 @@ async function onLogoutButtonClick() {
     <div class="container-fluid">
       <router-link class="navbar-brand" to="/">SMP</router-link>
       <button
-        class="navbar-toggler"
-        type="button"
-        data-bs-toggle="collapse"
-        data-bs-target="#navbarNav"
-        aria-controls="navbarNav"
-        aria-expanded="false"
-        aria-label="Toggle navigation"
+          class="navbar-toggler"
+          type="button"
+          data-bs-toggle="collapse"
+          data-bs-target="#navbarNav"
+          aria-controls="navbarNav"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
       >
         <span class="navbar-toggler-icon"></span>
       </button>
@@ -65,18 +65,18 @@ async function onLogoutButtonClick() {
           </span>
 
           <button
-            type="button"
-            class="btn btn-sm"
-            :class="isTotpActive ? 'btn-outline-success' : 'btn-outline-warning'"
-            @click="openTotp"
+              type="button"
+              class="btn btn-sm"
+              :class="isTotpActive ? 'btn-outline-success' : 'btn-outline-warning'"
+              @click="openTotp"
           >
             {{ isTotpActive ? "2FA активна" : "2FA (TOTP)" }}
           </button>
 
           <button
-            type="button"
-            class="btn btn-outline-danger btn-sm"
-            @click="onLogoutButtonClick"
+              type="button"
+              class="btn btn-outline-danger btn-sm"
+              @click="onLogoutButtonClick"
           >
             Выйти
           </button>
@@ -89,5 +89,5 @@ async function onLogoutButtonClick() {
     </div>
   </nav>
 
-  <TotpModal ref="totpModal" @verified="isTotpActive = true" />
+  <TotpModal ref="totpModal" @verified="isTotpActive = true"/>
 </template>
