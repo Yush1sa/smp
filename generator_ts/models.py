@@ -1,6 +1,6 @@
 from django.contrib.auth.models import User
 from django.db import models
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
 
 
@@ -170,3 +170,8 @@ class TechnicalSpecification(models.Model):
 
     def __str__(self):
         return f"ТЗ #{self.id} (Проект {self.project_id})"
+
+@receiver(post_delete, sender=TechnicalSpecification)
+def delete_ts_file(sender, instance, *args, **kwargs):
+    if instance.file:
+        instance.file.delete(save=False)
